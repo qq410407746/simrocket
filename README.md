@@ -1,5 +1,7 @@
 # Orbital Frontier · 轨道边疆
 
+[English](./README.en.md) · **简体中文**
+
 > 阶段七进行中（2026-11-17）：火箭设计与存档第一组已验收，824项单元测试及11项相关浏览器测试通过。见[第一组报告](docs/阶段七第一组报告.md)与[实施计划](docs/阶段七实施计划.md)。
 
 一款运行在浏览器里的火箭发射与轨道飞行模拟游戏。目标是以真实的轨道动力学、空气动力学和简化热物理为基础，
@@ -137,7 +139,7 @@ GitHub Pages 或任何静态托管服务，无需后端。
 
 ## 操作
 
-**语言 / Language**：主菜单顶部可切换「简体中文 / English」，菜单、任务简报、飞行仪表、操作提示、结果与飞行记录会使用所选语言。选择保存在当前浏览器，刷新后仍有效；默认简体中文，不改变飞行、任务进度或物理参数。阶段六、七新增功能按当前要求使用中文，旧七任务与原界面继续保留英文切换。
+**语言 / Language**：主菜单顶部可切换「简体中文 / English」，菜单、任务简报、飞行仪表、操作提示、结果与飞行记录会使用所选语言。选择保存在当前浏览器，刷新后仍有效；默认简体中文，不改变飞行、任务进度或物理参数。发射窗口、知识库、机动规划、火箭设计与遥测回看同样支持中英文切换。
 
 **主菜单**有四个页签：
 
@@ -259,12 +261,12 @@ docs/screenshots/       文档配图
 
 | 文档 | 内容 |
 | --- | --- |
-| [ARCHITECTURE.md](./ARCHITECTURE.md) | 系统分层、模块依赖、线程模型、数据流、渲染管线 |
-| [PHYSICS.md](./PHYSICS.md) | 物理模型、公式、参数、适用范围与精度限制 |
-| [GAME_DESIGN.md](./GAME_DESIGN.md) | 玩法、任务、操作与界面设计 |
-| [ROADMAP.md](./ROADMAP.md) | 七个开发阶段与各功能的实现状态 |
-| [TASKS.md](./TASKS.md) | 当前任务、已完成任务与待办 |
-| [TESTING.md](./TESTING.md) | 测试方法、实测结果与已知问题 |
+| [ARCHITECTURE.md](./ARCHITECTURE.md) ([English](./docs/en/ARCHITECTURE.md)) | 系统分层、模块依赖、线程模型、数据流、渲染管线 |
+| [PHYSICS.md](./PHYSICS.md) ([English](./docs/en/PHYSICS.md)) | 物理模型、公式、参数、适用范围与精度限制 |
+| [GAME_DESIGN.md](./GAME_DESIGN.md) ([English](./docs/en/GAME_DESIGN.md)) | 玩法、任务、操作与界面设计 |
+| [ROADMAP.md](./ROADMAP.md) ([English](./docs/en/ROADMAP.md)) | 七个开发阶段与各功能的实现状态 |
+| [TASKS.md](./TASKS.md) ([English](./docs/en/TASKS.md)) | 当前任务、已完成任务与待办 |
+| [TESTING.md](./TESTING.md) ([English](./docs/en/TESTING.md)) | 测试方法、实测结果与已知问题 |
 
 ## 技术栈
 
@@ -276,7 +278,7 @@ Vitest · Playwright
 - 地球影像（白昼、夜间灯光、水域掩膜、云层）：源自 NASA Blue Marble / Black Marble 系列影像
   （NASA Earth Observatory，公有领域），取自 MIT 许可的
   [three-globe](https://github.com/vasturiano/three-globe) 示例素材，并转换了格式与通道。
-- 火箭、发动机、飞船均为本项目原创的虚构型号；发射场使用真实地理位置的近似经纬度。
+- 火箭、发动机、飞船的三维模型由本项目根据真实型号参数程序化生成（卫星载荷为虚构）；发射场使用真实地理位置的近似经纬度。
 
 ## 许可
 
