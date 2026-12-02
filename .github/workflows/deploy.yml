@@ -15,14 +15,13 @@ concurrency:
   group: github-pages
   cancel-in-progress: true
 
+# 构建与部署分成两个任务（GitHub 官方模板的做法）：
+# - 部署任务在构建任务完全结束、产物确认入库后才开始，避免"刚上传就查不到产物"的服务端延迟；
+# - 部署失败时只需"重新运行失败的任务"，不会在同一次运行里再上传一份同名产物
+#   （同名产物有两份时 deploy-pages 会报 "Multiple artifacts named github-pages"）。
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
-
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -47,6 +46,13 @@ jobs:
         with:
           path: dist
 
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - name: Deploy
         id: deployment
         uses: actions/deploy-pages@v5
