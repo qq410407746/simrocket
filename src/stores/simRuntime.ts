@@ -10,6 +10,8 @@ import type { ManeuverNode } from '@/game/physics/orbital/advanced';
  *
  * 任务判定只读遥测、统计量与飞行结果（game/missions/tracker.ts），从不向物理线程发指令。
  */
+import { trainingStation } from '@/data/rendezvous';
+import { rendezvousTelemetry } from '@/game/telemetry/rendezvous';
 import type { LaunchSite } from '@/data/launchSites';
 import { launchSiteGeodetic } from '@/data/launchSites';
 import { buildLogEntry } from '@/game/missions/logbook';
@@ -40,8 +42,10 @@ import { EVENT_LOG_LIMIT, INITIAL_SIM_STATE, useSimStore } from './simStore';
 /** UI 遥测刷新间隔 [ms]。 */
 const TELEMETRY_INTERVAL_MS = 100;
 
-export const createSimulationConfig = (vehicle: VehicleDefinition, site: LaunchSite, start: StartMode = 'pad'): SimulationConfig =>
-  createFlightConfig(vehicle, launchSiteGeodetic(site), start);
+export function createSimulationConfig(vehicle: VehicleDefinition, site: LaunchSite, start: StartMode = 'pad', training = false): SimulationConfig {
+  const config = createFlightConfig(vehicle, launchSiteGeodetic(site), start);
+  return training && config.initialState ? { ...config, target: trainingStation(config.initialState) } : config;
+}
 
 /** 一次飞行的背景：从哪个发射场、以哪种方式出发、属于哪个任务。写进飞行日志。 */
 export interface FlightContext {
@@ -206,6 +210,7 @@ class SimRuntime {
     useSimStore.setState({
       status: 'running',
       telemetry,
+      rendezvous: rendezvousTelemetry(snapshot),
       paused: snapshot.paused,
       timeWarp: snapshot.timeWarp,
       maxTimeWarp: snapshot.maxTimeWarp,

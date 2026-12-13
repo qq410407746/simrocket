@@ -58,6 +58,7 @@ import { gravityAcceleration } from '../physics/gravity/pointMass';
 import { type AccelerationFn, type MutableVec3, Rk4Integrator } from '../physics/integration/rk4';
 import { type Quat, fromAxisAngle, isFiniteQuat, multiply, rotate } from '../physics/math/quat';
 import { type Vec3, UNIT_Z, addScaled, cross, dot, isFiniteVec3, length, normalize, sub, vec3 } from '../physics/math/vec3';
+import { targetAt } from '../physics/orbital/rendezvous';
 import { propagateKepler } from '../physics/orbital/kepler';
 import { vacuumCoastWindow, planManeuver, type ManeuverNode, type ManeuverPlan } from '../physics/orbital/advanced';
 import { elementsFromState, timeToApoapsis } from '../physics/orbital/elements';
@@ -437,6 +438,9 @@ interface MutableStage {
 }
 
 export class Simulation {
+  private readonly targetEpoch: SimulationConfig['target'];
+  get targetState() { return this.targetEpoch ? targetAt(this.targetEpoch, this.time) : null; }
+
   readonly dt: number;
   readonly vehicle: VehicleDefinition;
   readonly site: Geodetic;
@@ -608,6 +612,7 @@ export class Simulation {
     if (config.vehicle.stages.length === 0) throw new Error('Simulation: 飞行器至少需要一个推进级');
 
     this.dt = dt;
+    this.targetEpoch = config.target;
     this.vehicle = config.vehicle;
     this.site = config.site;
     this.epochJulianDate = config.epochJulianDate;

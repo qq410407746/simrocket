@@ -1,6 +1,7 @@
 import { Component, type ReactNode, lazy, Suspense, useMemo } from 'react';
 import { LAUNCH_SITES, getLaunchSiteOrDefault } from '@/data/launchSites';
 import { VEHICLE_CATALOG } from '@/data/vehicles';
+import { STATION_ALTITUDE } from '@/data/rendezvous';
 import { ORBIT_START_ALTITUDE, canStartInOrbit } from '@/game/simulation/startConditions';
 import { analyzeVehicle } from '@/game/vehicles/analysis';
 import type { VehicleDefinition } from '@/game/vehicles/types';
@@ -185,6 +186,16 @@ function SandboxSetup() {
         </div>
       </section>
 
+      {effectiveStart === 'orbit' && (
+        <button type="button" onClick={() => enterFlight(true)} data-testid="enter-rendezvous"
+          className="rounded-md border border-emerald-300/50 bg-emerald-300/5 px-3 py-2 text-left hover:bg-emerald-300/15">
+          <span className="block text-sm text-emerald-200">{t('空间站交会练习', 'Station rendezvous practice')}</span>
+          <span className="block text-[11px] text-ink-dim">
+            {t(`追上 ${STATION_ALTITUDE / 1000} km 轨道上的训练站，对比滑行与变轨。仅练习接近，不含对接。`,
+              `Chase a training station at ${STATION_ALTITUDE / 1000} km. Compare coasting and a transfer. Approach only, no docking.`)}
+          </span>
+        </button>
+      )}
       <button
         type="button"
         onClick={() => {

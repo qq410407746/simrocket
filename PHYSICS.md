@@ -983,3 +983,11 @@ GSO要求椭圆轨道周期误差≤120 s；GEO还要求e≤0.002、i≤0.2°，
 - [NASA 历史设施图册中的自由 7 号发射照片](https://tdglobal.ksc.nasa.gov/servlet/sm.web.Fetch/Historic_Properties_Guide.pdf?did=941446&rhid=1000&type=released#page=39)。
 - [ESA 联盟系列构型介绍](https://www.esa.int/articles/about-us/directorates/earth-observation-programmes/launcher)及[联盟用户手册，第 1 章](https://avionicnorwegian.de/documents/AerospaceDocs/SoyuzUsersManual.pdf#page=22)。
 - [ULA 宇宙神 V 401 构型图](https://www.ulalaunch.com/docs/default-source/news-items/av_sdo_mob.pdf#page=4)及[用户指南附录 A](https://www.ulalaunch.com/docs/default-source/rockets/atlasvusersguide2010.pdf#page=376)。
+
+### 空间站交会练习
+
+训练站是无动力二体质点。出发半径 r₁ = R + 200 km，站轨道半径 r₂ = R + 400 km，均为同向圆轨道。设 a = (r₁ + r₂)/2，半程时间 τ = π√(a³/μ)。从飞船初态传播到 t = 600 s，取其反方向为站在 600 s + τ 的地心方向，用圆轨道速度反推至历元。高度、时间和相位均为教学设定。游戏常量给出顺行增速约 58.16 m/s、转移时间约 2711.24 s、到站圆化约 57.72 m/s。玩家偏离计划时，训练站仍沿原轨道飞行。
+
+用下标 s 表示站。令 Δr = r − rₛ，Δv = v − vₛ。距离为 |Δr|，变化率为 Δr·Δv/|Δr|，重合时方向未定义。相对速度大小为 |Δv|。站心坐标依次沿 R = rₛ/|rₛ|、T = N × R、N = h/|h|，其中 h = rₛ × vₛ。相对漂移是 Δv − (h/|rₛ|²) × Δr 在这三个轴上的投影。同轨错相时漂移可以为零，惯性速度矢量仍不同。
+
+预报到未来一个目标周期结束。滑行从现在起算，计划从未来节点的瞬时变速后状态起算。各段分成 96 个区间，对 Δr·Δv 由负变正处二分 26 次，连同时段端点比较三维距离。该方法是有限采样估计，可能漏掉同一小区间内的多个极值。仅预报近地点在地面以上的闭合轨道。预报忽略阻力与有限燃烧时长，实际飞船仍按原模拟器积分。

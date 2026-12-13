@@ -38,6 +38,8 @@ const MENU_FRAMING_OFFSET = 0.42;
 const FLIGHT_PRINCIPAL_OFFSET_Y = 0.3;
 /** 轨道地图：地球同样上移，使整条轨道落在导航球上方。 */
 const MAP_PRINCIPAL_OFFSET_Y = 0.3;
+// 交会练习默认收起导航球，给上方的飞船和目标标记留出空间。
+const TRAINING_OFFSET_Y = 0.1;
 
 const baseMode = (mode: RigMode): CameraModeId => (mode === 'menu' ? 'orbit' : mode);
 
@@ -198,7 +200,7 @@ export function CameraRig() {
         const { vehiclePosition: position, vehicleVelocity: velocity } = frameState;
         const current = elementsFromState(position, velocity).apoapsisRadius;
         const preview = plan ? elementsFromState(plan.after.position, plan.after.velocity).apoapsisRadius : 0;
-        if (entering || refitManeuver) actions.unshift('fit');
+        if (entering || refitManeuver) actions.unshift(entering && config?.target ? 'plane' : 'fit');
         for (const action of actions) {
           if (action === 'node' && !plan) continue;
           allParams.map = mapViewFor(action, allParams.map, position, velocity, Math.max(current, preview), plan?.position);
@@ -275,8 +277,9 @@ export function CameraRig() {
     }
     // 主点偏移：近景视角上移，轨道/菜单视角居中；切换时平滑过渡。
     // 透视投影矩阵的 [1][2] 元素为 (top + bottom)/(top − bottom)，设为 −s 即把正前方投影到 NDC y = s。
+    const mapOffset = config?.target ? TRAINING_OFFSET_Y : MAP_PRINCIPAL_OFFSET_Y;
     const wantedOffset =
-      mode.current === 'menu' || mode.current === 'orbit' ? 0 : mode.current === 'map' ? MAP_PRINCIPAL_OFFSET_Y : FLIGHT_PRINCIPAL_OFFSET_Y;
+      mode.current === 'menu' || mode.current === 'orbit' ? 0 : mode.current === 'map' ? mapOffset : FLIGHT_PRINCIPAL_OFFSET_Y;
     principalOffset.current += (wantedOffset - principalOffset.current) * Math.min(1, delta * 3);
     if (Math.abs(wantedOffset - principalOffset.current) < 1e-4) principalOffset.current = wantedOffset;
     if (camera.projectionMatrix.elements[9] !== -principalOffset.current) {
