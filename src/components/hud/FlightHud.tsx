@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useGameStore } from '@/stores/gameStore';
 import { MapViewBar } from './MapViewBar';
 import { ControlBar } from './ControlBar';
@@ -17,6 +18,7 @@ import { VehiclePanel } from './VehiclePanel';
  */
 export function FlightHud() {
   useFlightControls();
+  const [hideBall, setHideBall] = useState(false);
   const map = useGameStore((s) => s.cameraMode === 'map');
   return (
     <div className="relative flex h-full flex-col gap-3 p-3" data-testid="flight-hud">
@@ -28,10 +30,10 @@ export function FlightHud() {
         </div>
         <div className="pointer-events-none relative flex min-w-0 flex-1 flex-col items-center justify-between">
           <FlightFeed />
-          <NavBall />
+          <div className={map && hideBall ? 'hidden' : 'contents'}><NavBall /></div>
         </div>
         <div className="scroll-thin pointer-events-auto flex max-h-full flex-col gap-3 self-start overflow-y-auto rounded-lg">
-          {map && <MapViewBar />}
+          {map && <MapViewBar hideBall={hideBall} onToggleBall={() => setHideBall(!hideBall)} />}
           <VehiclePanel />
           <ThermalPanel />
         </div>

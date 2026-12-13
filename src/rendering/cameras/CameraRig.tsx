@@ -42,17 +42,19 @@ const MAP_PRINCIPAL_OFFSET_Y = 0.3;
 const baseMode = (mode: RigMode): CameraModeId => (mode === 'menu' ? 'orbit' : mode);
 
 /** 各机位的初始参数，取决于飞行器尺寸与发射场位置。 */
-const initialParams = (height: number, site: Vec3, focus: Vec3): Record<RigMode, OrbitParams> => {
+const initialParams = (height: number, site: Vec3, focus: Vec3, viewportHeight: number): Record<RigMode, OrbitParams> => {
   const siteLongitude = Math.atan2(site.y, site.x);
   const siteLatitude = Math.asin(site.z / Math.max(length(site), 1));
   // chase：从正南偏东看向火箭（勤务塔在西侧、避雷塔在四个斜角，这个方向没有遮挡）。
   // free：初始时与 chase 机位重合，之后保持惯性指向。
-  const az = 172 * DEG;
+  // 小屏幕要避开底部导航球，按可用画幅给整箭留出上下余量。
+  const distance = height * (viewportHeight < 800 ? 4.1 : 3.05);
+  const az = 162 * DEG;
   const el = 7 * DEG;
   const free = inertialAnglesFromDirection(horizonDirection(az, el, focus));
   return {
-    chase: { azimuth: az, elevation: el, distance: height * 2.3 },
-    free: { ...free, distance: height * 2.3 },
+    chase: { azimuth: az, elevation: el, distance },
+    free: { ...free, distance },
     pad: { azimuth: 196 * DEG, elevation: 1.1 * DEG, distance: Math.max(160, height * 4.2) },
     orbit: { azimuth: siteLongitude + 0.3, elevation: siteLatitude + 0.12, distance: EARTH.RADIUS * 3.1 },
     // 进入地图时会按当前轨道重新取景，这里只是占位初值
@@ -83,7 +85,7 @@ export function CameraRig() {
   const size = useThree((s) => s.size);
 
   const params = useRef<Record<RigMode, OrbitParams> | null>(null);
-  const paramsKey = useRef<string | null>(null);
+  const paramsConfig = useRef<typeof simRuntime.config>(null);
   const mode = useRef<RigMode>('menu');
   const transition = useRef<Transition | null>(null);
   const lastPose = useRef<CameraPose | null>(null);
@@ -154,19 +156,17 @@ export function CameraRig() {
   }, [gl]);
 
   useFrame((_, delta) => {
-    if (!frameState.valid) return;
+    // 新配置的首帧到达前，FrameDriver 暂时保留上一枚火箭的高度，不能用于新机位。
+    if (!frameState.valid || !simRuntime.snapshots.latest) return;
     const now = performance.now();
     const focus = frameState.vehicleFocus;
 
     // 换了飞行器或发射场：重置机位参数，并直接切到新位置（不做过渡）。
     // （同一配置下重新开始模拟不算，以免打断正在进行的镜头过渡。）
     const config = simRuntime.config;
-    const key = config
-      ? `${config.vehicle.id}|${config.site.latitude}|${config.site.longitude}|${config.initialState ? 'orbit' : 'pad'}`
-      : null;
-    if (paramsKey.current !== key) {
-      paramsKey.current = key;
-      params.current = initialParams(frameState.vehicleHeight, frameState.sitePosition, focus);
+    if (paramsConfig.current !== config) {
+      paramsConfig.current = config;
+      params.current = initialParams(frameState.vehicleHeight, frameState.sitePosition, focus, size.height);
       transition.current = null;
       lastPose.current = null;
     }
@@ -188,12 +188,12 @@ export function CameraRig() {
     const plan = simRuntime.snapshots.latest?.maneuver;
     const node = plan?.node;
     const maneuverKey = node ? `${node.time}|${node.prograde}|${node.radial}|${node.normal}` : '';
-    const entering = wanted === 'map' && wanted !== mode.current;
+    const entering = wanted === 'map' && (wanted !== mode.current || !lastPose.current);
     if (wanted !== 'map') pending.current.length = 0;
     const actions = pending.current;
     const auto = useMapViewStore.getState().selected === 'fit';
     const refitManeuver = auto && wanted === 'map' && maneuverKey !== lastManeuverKey.current;
-    if (wanted !== mode.current || refitManeuver || actions.length > 0) {
+    if (entering || wanted !== mode.current || refitManeuver || actions.length > 0) {
       if (wanted === 'map') {
         const { vehiclePosition: position, vehicleVelocity: velocity } = frameState;
         const current = elementsFromState(position, velocity).apoapsisRadius;

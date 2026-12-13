@@ -18,7 +18,7 @@ const nudges = [
   ['farther', '−', '缩小', 'Zoom out'], ['closer', '+', '放大', 'Zoom in'],
 ] as const satisfies readonly (readonly [MapAction, string, string, string])[];
 
-export function MapViewBar() {
+export function MapViewBar({ hideBall, onToggleBall }: { hideBall: boolean; onToggleBall: () => void }) {
   const { t } = useI18n();
   const selected = useMapViewStore((s) => s.selected);
   const request = useMapViewStore((s) => s.request);
@@ -45,6 +45,11 @@ export function MapViewBar() {
             className="!px-0 !text-base" onClick={() => request(id)}>{icon}</HudButton>
         ))}
       </div>
+      <button type="button" className="mt-2 w-full border-t border-line pt-1.5 text-[11px] text-data hover:text-ink"
+        data-testid="map-toggle-ball" aria-expanded={!hideBall} onClick={onToggleBall}>
+        {hideBall ? t('显示导航球与姿态控制', 'Show navball and attitude controls')
+          : t('收起导航球与姿态控制', 'Hide navball and attitude controls')}
+      </button>
     </section>
   );
 }

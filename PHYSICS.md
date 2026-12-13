@@ -973,3 +973,13 @@ GSO要求椭圆轨道周期误差≤120 s；GEO还要求e≤0.002、i≤0.2°，
 ### 轨道观察方向
 
 轨道俯视取角动量方向 r × v 的北向一侧，侧视沿赤道面与轨道面的交线，即地轴与轨道法线的叉积。赤道轨道没有唯一交线，退化时用惯性系 X 轴。地图仰角限于 ±89°，极向观察留出 1° 避免上方向奇异。找飞船、找节点沿目标地心径向从同侧观察，地图仍以地心为中心。
+
+### 火箭外形与动力边界
+
+主喷口按发动机分组。RD-107A、RD-108A、RD-0110 各画四个主喷口，RD-180 画两个。每台发动机的等效出口面积 A 分配到 n 个主喷口，绘制半径先取 √(A/(πn))，再按筒径限制。物理层仍按整台发动机的推力和流量积分。游动喷管未单独绘制。
+
+名义级长、筒径和分离点沿用目录。涂装、缆罩、桁架、尾翼及喷管曲线为近似外形，尾翼会伸出名义筒径，未单独计算其气动力矩。水星逃逸塔、联盟载人头罩和逃逸塔仍未单独模拟或绘制，联盟 MS 仍采用合并舱段。外观参考以下资料：
+
+- [NASA 历史设施图册中的自由 7 号发射照片](https://tdglobal.ksc.nasa.gov/servlet/sm.web.Fetch/Historic_Properties_Guide.pdf?did=941446&rhid=1000&type=released#page=39)。
+- [ESA 联盟系列构型介绍](https://www.esa.int/articles/about-us/directorates/earth-observation-programmes/launcher)及[联盟用户手册，第 1 章](https://avionicnorwegian.de/documents/AerospaceDocs/SoyuzUsersManual.pdf#page=22)。
+- [ULA 宇宙神 V 401 构型图](https://www.ulalaunch.com/docs/default-source/news-items/av_sdo_mob.pdf#page=4)及[用户指南附录 A](https://www.ulalaunch.com/docs/default-source/rockets/atlasvusersguide2010.pdf#page=376)。

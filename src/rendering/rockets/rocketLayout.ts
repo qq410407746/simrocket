@@ -2,7 +2,7 @@
  * 程序化火箭外形：把飞行器定义（物理参数）转换成一组几何部件描述。
  *
  * 纯数据、纯函数——不依赖 Three.js，可单元测试。渲染组件只负责把部件画出来。
- * 外形尺寸全部来自 VehicleDefinition，因此模型高度、直径与物理模型使用的数值一致。
+ * 名义级长、筒径来自 VehicleDefinition，尾翼、支撑和识别纹按比例示意。
  *
  * 模型按"可分离单元"组织成分段：每个推进级、返回舱（舱体与可抛的防热大底各一段）/卫星、整流罩的两个半罩。
  * 分级后，被抛掉的分段跟随对应的分离体运动，其余分段继续跟随飞行器。
@@ -10,10 +10,12 @@
  * 模型坐标：+Y 沿箭体纵轴指向头部，y = 0 为分段底面；单位 m。
  * 与机体系的关系：模型 +Y = 机体 +X，模型 +X = 机体 −Y，模型 +Z = 机体 +Z。
  */
+import { stageStyle } from '@/data/rocketStyles';
+import { type FinPart, type StrutPart, openTruss, stageDetails } from './stageDetails';
 import { CAPSULE_PROFILE, isParallel, stackLength } from '@/game/vehicles/analysis';
 import type { CapsuleDefinition, SatelliteDefinition, StageDefinition, VehicleDefinition } from '@/game/vehicles/types';
 
-export type RocketMaterial = 'paint' | 'dark' | 'accent' | 'nozzle' | 'heatShield' | 'metal' | 'foil' | 'solar';
+export type RocketMaterial = 'paint' | 'dark' | 'accent' | 'nozzle' | 'heatShield' | 'metal' | 'foil' | 'solar' | 'copper' | 'bronze' | 'olive' | 'alloy';
 
 /** 回转体：由 (半径, 高度) 剖面绕 Y 轴旋转而成。 */
 export interface LathePart {
@@ -22,11 +24,13 @@ export interface LathePart {
   readonly profile: readonly (readonly [number, number])[];
   readonly material: RocketMaterial;
   /** 回转的起始角与张角 [rad]；缺省为整圈。角度 0 在模型 +Z，π/2 在模型 +X。 */
+  /** 斜头锥顶端相对于底部的横向偏移量。 */
+  readonly tipOffset?: readonly [number, number];
   readonly phiStart?: number;
   readonly phiLength?: number;
 }
 
-/** 发动机喷管（开口朝下的截锥壳）。 */
+/** 发动机喷管（开口朝下的钟形壳）。 */
 export interface NozzlePart {
   readonly kind: 'nozzle';
   /** 喷管轴线在横截面内的位置 [m]。 */
@@ -47,7 +51,7 @@ export interface BoxPart {
   readonly material: RocketMaterial;
 }
 
-export type RocketPart = LathePart | NozzlePart | BoxPart;
+export type RocketPart = LathePart | NozzlePart | BoxPart | StrutPart | FinPart;
 
 export type SectionKind = 'stage' | 'capsule' | 'heat-shield' | 'satellite' | 'fairing';
 
@@ -140,8 +144,9 @@ const buildStage = (vehicle: VehicleDefinition, index: number, baseY: number): R
   const length = stage.geometry.length;
   const parts: RocketPart[] = [];
   const plumes: PlumeExit[] = [];
-  const exitRadius = Math.sqrt(stage.engine.nozzleExitArea / Math.PI);
-  const { positions, radius: nozzleRadius } = nozzleArrangement(stage.engineCount, exitRadius, radius);
+  const { chambers, family } = stageStyle(stage.engine.id);
+  const exitRadius = Math.sqrt(stage.engine.nozzleExitArea / (chambers * Math.PI));
+  const { positions, radius: nozzleRadius } = nozzleArrangement(stage.engineCount * chambers, exitRadius, radius);
 
   let bodyStart: number;
   // 最底下一级，或绑着并联助推器的芯级：喷管露在外面
@@ -173,31 +178,25 @@ const buildStage = (vehicle: VehicleDefinition, index: number, baseY: number): R
 
   const bandHeight = above ? Math.min(length * 0.035, 0.9) : 0;
   const bodyEnd = length - bandHeight;
-  const accentHeight = Math.min(0.5, length * 0.03);
-  if (above) {
-    parts.push(cylinder(radius, bodyStart, bodyEnd, 'paint'));
-    parts.push(cylinder(radius * 1.004, bodyEnd, length, 'dark'));
-  } else {
-    // 最上面一级：顶部一圈识别色带
-    parts.push(cylinder(radius, bodyStart, bodyEnd - accentHeight * 2, 'paint'));
-    parts.push(cylinder(radius * 1.003, bodyEnd - accentHeight * 2, bodyEnd - accentHeight, 'accent'));
-    parts.push(cylinder(radius, bodyEnd - accentHeight, bodyEnd, 'paint'));
-    // 顶盖（载荷分离后可见）
-    parts.push({ kind: 'lathe', profile: [[radius, length - 0.01], [0, length - 0.01]], material: 'dark' });
-  }
-
-  // 级间段：包住上一级的发动机舱，分离时随本级脱落
+  const shell = family === 'atlas' ? 'copper' : family === 'soyuz' ? 'olive' : 'paint';
+  parts.push(cylinder(radius, bodyStart, bodyEnd, shell));
+  parts.push(...stageDetails(family, radius, bodyStart, bodyEnd));
   const overhang = above ? engineBayLength(above) : 0;
   if (above) {
     const upperRadius = above.geometry.diameter / 2;
-    parts.push({
-      kind: 'lathe',
-      profile: [
-        [radius * 1.004, length],
-        [upperRadius * 1.004, length + overhang],
-      ],
-      material: 'dark',
-    });
+    const adapter = family === 'atlas' ? 'paint' : 'dark';
+    parts.push(cylinder(radius * 1.004, bodyEnd, length, adapter));
+    if (stage.engine.id === 'rd-108a' && above.engine.id === 'rd-0110') {
+      parts.push(...openTruss(radius, upperRadius, length, overhang));
+    } else {
+      parts.push({
+        kind: 'lathe', material: adapter,
+        profile: [[radius * 1.004, length], [upperRadius * 1.004, length + overhang * 0.72], [upperRadius * 1.004, length + overhang]],
+      });
+      parts.push(cylinder(upperRadius * 1.01, length + overhang * 0.91, length + overhang, 'alloy'));
+    }
+  } else {
+    parts.push({ kind: 'lathe', profile: [[radius, length - 0.01], [0, length - 0.01]], material: 'dark' });
   }
 
   // 电缆整流罩：沿箭体外侧的一条细长凸起，也让滚转姿态肉眼可辨
@@ -205,8 +204,8 @@ const buildStage = (vehicle: VehicleDefinition, index: number, baseY: number): R
   parts.push({
     kind: 'box',
     center: [radius + 0.05, bodyStart + (bodyEnd - bodyStart) / 2, 0],
-    size: [0.14, racewayLength, Math.max(0.22, radius * 0.14)],
-    material: 'dark',
+    size: [0.14, racewayLength, Math.max(0.12, radius * 0.12)],
+    material: family === 'atlas' ? 'paint' : 'alloy',
   });
 
   return { id: stage.id, kind: 'stage', stageIndex: index, half: 0, unit: 0, offsetX: 0, offsetZ: 0, baseY, length, overhang, parts, plumes };
@@ -214,7 +213,7 @@ const buildStage = (vehicle: VehicleDefinition, index: number, baseY: number): R
 
 /**
  * 并联助推器中的一个：底部露出喷管，顶部是锥形头锥，绕芯级轴线排在 angle 方向。
- * 物理定义里发动机台数是整组合计，这里每个助推器画 engineCount / count 台。
+ * 物理定义里发动机台数是整组合计，各单元平分发动机，再按每台的主喷口数绘制。
  */
 const buildBooster = (vehicle: VehicleDefinition, index: number, baseY: number, unit: number): RocketSection => {
   const stage = vehicle.stages[index] as StageDefinition;
@@ -226,8 +225,10 @@ const buildBooster = (vehicle: VehicleDefinition, index: number, baseY: number, 
   const angle = (2 * Math.PI * unit) / count;
   const parts: RocketPart[] = [];
   const plumes: PlumeExit[] = [];
-  const exitRadius = Math.sqrt(stage.engine.nozzleExitArea / Math.PI);
-  const { positions, radius: nozzleRadius } = nozzleArrangement(Math.max(1, Math.round(stage.engineCount / count)), exitRadius, radius);
+  const { chambers } = stageStyle(stage.engine.id);
+  const exitRadius = Math.sqrt(stage.engine.nozzleExitArea / (chambers * Math.PI));
+  const engines = Math.max(1, Math.round(stage.engineCount / count));
+  const { positions, radius: nozzleRadius } = nozzleArrangement(engines * chambers, exitRadius, radius);
   const nozzleLength = Math.min(nozzleRadius * 2.6, length * 0.12);
   const bodyStart = nozzleLength * 0.5;
   for (const [x, z] of positions) {
@@ -235,10 +236,20 @@ const buildBooster = (vehicle: VehicleDefinition, index: number, baseY: number, 
     plumes.push({ x, y: 0, z, radius: nozzleRadius });
   }
   parts.push({ kind: 'lathe', profile: [[0, bodyStart + 0.02], [radius * 0.97, bodyStart + 0.02], [radius, bodyStart]], material: 'dark' });
-  const coneStart = length * 0.72;
-  parts.push(cylinder(radius, bodyStart, coneStart, 'paint'));
-  // 锥形头锥（联盟号助推器的典型外形），顶端贴着芯级
-  parts.push({ kind: 'lathe', profile: [[radius, coneStart], [radius * 0.45, length * 0.97], [radius * 0.2, length]], material: 'paint' });
+  // 上部收尖并贴向芯级，喷口和下部的轴线仍与分离体坐标一致。
+  const coneStart = length * 0.42;
+  parts.push(cylinder(radius, bodyStart, length * 0.10, 'alloy'));
+  parts.push(cylinder(radius, length * 0.10, length * 0.16, 'accent'));
+  parts.push(cylinder(radius, length * 0.16, coneStart, 'olive'));
+  parts.push(cylinder(radius * 1.009, length * 0.35, length * 0.366, 'alloy'));
+  const lean = radius * 0.95;
+  parts.push({
+    kind: 'lathe', material: 'olive',
+    profile: [[radius, coneStart], [radius * 0.05, length], [0, length]],
+    tipOffset: [-lean * Math.sin(angle), -lean * Math.cos(angle)],
+  });
+  parts.push({ kind: 'fin', angle: Math.PI / 2 - angle, root: radius * 0.96, height: length * 0.14,
+    span: radius * 0.48, material: 'olive' });
   return {
     id: `${stage.id}-${unit}`,
     kind: 'stage',
@@ -258,6 +269,7 @@ const buildBooster = (vehicle: VehicleDefinition, index: number, baseY: number, 
 const buildCapsule = (capsule: CapsuleDefinition, baseY: number): RocketSection => {
   const r = capsule.geometry.diameter / 2;
   const h = capsule.geometry.length;
+  const mercury = capsule.id === 'mercury';
   // 外形比例与热模型共用（CAPSULE_PROFILE）：侧壁的半锥角决定它在再入时是否躲在大底的背风区里
   const { shieldHeight, shoulderHeight, shoulderRadius, topHeight, topRadius } = CAPSULE_PROFILE;
   const parts: RocketPart[] = [
@@ -267,10 +279,10 @@ const buildCapsule = (capsule: CapsuleDefinition, baseY: number): RocketSection 
     {
       kind: 'lathe',
       profile: [[r, h * shieldHeight], [r * shoulderRadius, h * shoulderHeight], [r * topRadius, h * topHeight]],
-      material: 'paint',
+      material: mercury ? 'dark' : 'paint',
     },
     // 侧壁上的识别色带
-    { kind: 'lathe', profile: [[r * 0.992, h * shoulderHeight], [r * 0.925, h * 0.285]], material: 'accent' },
+    { kind: 'lathe', profile: [[r * 0.992, h * shoulderHeight], [r * 0.925, h * 0.285]], material: mercury ? 'alloy' : 'accent' },
     // 顶部对接机构
     { kind: 'lathe', profile: [[r * topRadius, h * topHeight], [r * 0.4, h * 0.96], [r * 0.3, h], [0, h]], material: 'metal' },
   ];
@@ -346,9 +358,9 @@ const buildFairingHalf = (satellite: SatelliteDefinition, stageRadius: number, b
     ...sweep,
   });
   const parts: RocketPart[] = [
-    lathe([[stageRadius, 0], [r, flareTop]], 'dark'),
+    lathe([[stageRadius, 0], [r, flareTop]], 'alloy'),
     lathe([[r, flareTop], [r, cylinderTop - 0.9]], 'paint'),
-    lathe([[r * 1.003, cylinderTop - 0.9], [r * 1.003, cylinderTop - 0.45]], 'accent'),
+    lathe([[r * 1.003, cylinderTop - 0.9], [r * 1.003, cylinderTop - 0.45]], 'metal'),
     lathe([[r, cylinderTop - 0.45], [r, cylinderTop]], 'paint'),
     lathe(ogive, 'paint'),
   ];

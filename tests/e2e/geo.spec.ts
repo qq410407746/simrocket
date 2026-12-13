@@ -265,6 +265,8 @@ test('辅助视野只改变相机，手动视角跨节点修改保留，全览�
   const before = await body();
   await expect(page.getByTestId('map-view-node')).toBeDisabled();
   await expect.poll(camera).toBeGreaterThan(34_000_000);
+  await click('map-toggle-ball');
+  await expect(page.getByTestId('navball')).toBeHidden();
   await click('map-view-plane');
   await click('map-view-closer');
   await expect.poll(camera).toBeLessThan(29_000_000);
@@ -281,4 +283,5 @@ test('辅助视野只改变相机，手动视角跨节点修改保留，全览�
   expect(await body()).toBe(before);
   await click('camera-chase');
   await expect(page.getByTestId('map-views')).toHaveCount(0);
+  await expect(page.getByTestId('navball')).toBeVisible();
 });
