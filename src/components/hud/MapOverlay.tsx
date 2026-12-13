@@ -19,7 +19,7 @@ export function MapOverlay() {
   const impactSpeed = formatSpeed(impact?.speed ?? 0);
 
   return (
-    <div className="panel-frame pointer-events-auto w-60 max-h-[48vh] overflow-y-auto rounded-lg px-3 py-2 text-[11px] backdrop-blur-md" data-testid="map-overlay">
+    <div className="panel-frame pointer-events-auto mb-3 w-64 max-h-[48vh] overflow-y-auto rounded-lg px-3 py-2 text-[11px] backdrop-blur-md" data-testid="map-overlay">
       <div className="mb-1.5 flex items-center justify-between">
         <span className="text-[12px] font-semibold tracking-wider text-ink">{t('轨道地图', 'Orbit map')}</span>
         <span className="text-[9px] tracking-[0.2em] text-data-dim">ORBIT MAP</span>
@@ -29,6 +29,7 @@ export function MapOverlay() {
       ) : (
         <>
           <ManeuverPanel />
+          <p className="my-1.5 text-[11px] text-[#c4a5ff]">{t('紫色为机动预览，双击青色轨道选点。', 'Purple previews the burn. Double-click the cyan orbit to add a node.')}</p>
           <ul className="flex flex-col gap-1 text-ink-dim">
             <li className="flex items-center gap-2">
               <span className="h-0.5 w-5 rounded bg-data" aria-hidden />

@@ -1,3 +1,5 @@
+import { useGameStore } from '@/stores/gameStore';
+import { MapViewBar } from './MapViewBar';
 import { ControlBar } from './ControlBar';
 import { FlightFeed } from './FlightFeed';
 import { FlightSummary } from './FlightSummary';
@@ -15,21 +17,21 @@ import { VehiclePanel } from './VehiclePanel';
  */
 export function FlightHud() {
   useFlightControls();
+  const map = useGameStore((s) => s.cameraMode === 'map');
   return (
     <div className="relative flex h-full flex-col gap-3 p-3" data-testid="flight-hud">
       <TopBar />
       <div className="flex min-h-0 flex-1 items-stretch justify-between gap-3">
         <div className="scroll-thin pointer-events-auto max-h-full self-start overflow-y-auto rounded-lg">
+          {map && <MapOverlay />}
           <TelemetryPanel />
         </div>
         <div className="pointer-events-none relative flex min-w-0 flex-1 flex-col items-center justify-between">
           <FlightFeed />
-          <div className="absolute top-0 left-0">
-            <MapOverlay />
-          </div>
           <NavBall />
         </div>
         <div className="scroll-thin pointer-events-auto flex max-h-full flex-col gap-3 self-start overflow-y-auto rounded-lg">
+          {map && <MapViewBar />}
           <VehiclePanel />
           <ThermalPanel />
         </div>

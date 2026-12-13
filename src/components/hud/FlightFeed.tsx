@@ -66,13 +66,11 @@ export function FlightFeed() {
   const liftoffTime = useSimStore((s) => s.liftoffTime);
   const mission = findMission(useSimStore((s) => s.missionId)) ?? null;
   const missionState = useSimStore((s) => s.mission);
-  const mapMode = useGameStore((s) => s.cameraMode === 'map');
   const hint = missionFlightHint(telemetry, vehicle, mission, missionState, site.latitudeDeg * DEG2RAD, language);
   const recent = events.slice(-4);
 
   return (
-    // 地图视角下左上角是地图图例（宽 15rem）：提示与事件记录让到它的右边
-    <div className={`pointer-events-none flex w-full flex-col items-center gap-2 ${mapMode ? 'pl-[15.75rem]' : ''}`}>
+    <div className="pointer-events-none flex w-full flex-col items-center gap-2">
       <MissionStrip />
       {hint && (
         <div

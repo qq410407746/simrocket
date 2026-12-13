@@ -3,9 +3,10 @@ import { useEffect, useRef } from 'react';
 import { Matrix4, type PerspectiveCamera, Vector3 } from 'three';
 import { EARTH } from '@/game/physics/constants';
 import { enuBasisAt } from '@/game/physics/frames/frames';
-import { type Vec3, add, distance, dot, length, normalize, sub } from '@/game/physics/math/vec3';
+import { type Vec3, ZERO, add, distance, dot, length, normalize, sub } from '@/game/physics/math/vec3';
 import { elementsFromState } from '@/game/physics/orbital/elements';
 import { useGameStore } from '@/stores/gameStore';
+import { type MapAction, useMapViewStore } from '@/stores/mapViewStore';
 import { simRuntime } from '@/stores/simRuntime';
 import { FRAME_PRIORITY, frameState } from '../core/frameState';
 import { eciToRender } from '../core/renderSpace';
@@ -18,7 +19,7 @@ import {
   clampParams,
   computeCameraPose,
   easeInOut,
-  fitMapView,
+  mapViewFor,
   horizonDirection,
   inertialAnglesFromDirection,
 } from './cameraMath';
@@ -62,6 +63,7 @@ const initialParams = (height: number, site: Vec3, focus: Vec3): Record<RigMode,
 
 interface Transition {
   /** 切换瞬间相机相对注视锚点的位姿（冻结）。 */
+  readonly geocentric: boolean;
   readonly offset: Vec3;
   readonly targetOffset: Vec3;
   readonly up: Vec3;
@@ -75,6 +77,7 @@ interface Transition {
  */
 export function CameraRig() {
   const lastManeuverKey = useRef('');
+  const pending = useRef<MapAction[]>([]);
   const camera = useThree((s) => s.camera) as PerspectiveCamera;
   const gl = useThree((s) => s.gl);
   const size = useThree((s) => s.size);
@@ -91,6 +94,14 @@ export function CameraRig() {
   // 指针与滚轮输入：直接修改当前机位的参数（不经过 React 状态，避免每次移动都重渲染）。
   useEffect(() => {
     const el = gl.domElement;
+    const unsubscribe = useMapViewStore.subscribe(({ action }) => {
+      if (action && useGameStore.getState().cameraMode === 'map') pending.current.push(action);
+    });
+    const manual = () => {
+      if (mode.current !== 'map') return;
+      if (useMapViewStore.getState().selected !== 'manual') useMapViewStore.setState({ selected: 'manual', action: null });
+      transition.current = null;
+    };
     let lastX = 0;
     let lastY = 0;
     const onDown = (e: PointerEvent) => {
@@ -103,6 +114,7 @@ export function CameraRig() {
     const onMove = (e: PointerEvent) => {
       if (!dragging.current || !params.current) return;
       const p = params.current[mode.current];
+      manual();
       const dx = e.clientX - lastX;
       const dy = e.clientY - lastY;
       lastX = e.clientX;
@@ -122,6 +134,7 @@ export function CameraRig() {
       e.preventDefault();
       if (!params.current || mode.current === 'menu') return;
       const p = params.current[mode.current];
+      manual();
       p.distance *= Math.exp(e.deltaY * ZOOM_SPEED);
       Object.assign(p, clampParams(baseMode(mode.current), p));
     };
@@ -131,6 +144,7 @@ export function CameraRig() {
     el.addEventListener('pointercancel', onUp);
     el.addEventListener('wheel', onWheel, { passive: false });
     return () => {
+      unsubscribe();
       el.removeEventListener('pointerdown', onDown);
       el.removeEventListener('pointermove', onMove);
       el.removeEventListener('pointerup', onUp);
@@ -174,13 +188,24 @@ export function CameraRig() {
     const plan = simRuntime.snapshots.latest?.maneuver;
     const node = plan?.node;
     const maneuverKey = node ? `${node.time}|${node.prograde}|${node.radial}|${node.normal}` : '';
-    const refitManeuver = wanted === 'map' && !!plan && maneuverKey !== lastManeuverKey.current;
-    if (wanted !== mode.current || refitManeuver) {
+    const entering = wanted === 'map' && wanted !== mode.current;
+    if (wanted !== 'map') pending.current.length = 0;
+    const actions = pending.current;
+    const auto = useMapViewStore.getState().selected === 'fit';
+    const refitManeuver = auto && wanted === 'map' && maneuverKey !== lastManeuverKey.current;
+    if (wanted !== mode.current || refitManeuver || actions.length > 0) {
       if (wanted === 'map') {
-        // 每次进入轨道地图都按当前轨道重新取景
-        const elements = elementsFromState(frameState.vehiclePosition, frameState.vehicleVelocity);
-        const previewRadius = plan ? elementsFromState(plan.after.position, plan.after.velocity).apoapsisRadius : 0;
-        allParams.map = fitMapView(frameState.vehiclePosition, frameState.vehicleVelocity, Math.max(elements.apoapsisRadius, previewRadius));
+        const { vehiclePosition: position, vehicleVelocity: velocity } = frameState;
+        const current = elementsFromState(position, velocity).apoapsisRadius;
+        const preview = plan ? elementsFromState(plan.after.position, plan.after.velocity).apoapsisRadius : 0;
+        if (entering || refitManeuver) actions.unshift('fit');
+        for (const action of actions) {
+          if (action === 'node' && !plan) continue;
+          allParams.map = mapViewFor(action, allParams.map, position, velocity, Math.max(current, preview), plan?.position);
+          const preset = action === 'fit' || action === 'plane' || action === 'side' || action === 'north' || action === 'node' || action === 'craft';
+          useMapViewStore.setState({ selected: preset ? action : 'manual', action: null });
+        }
+        actions.length = 0;
         lastManeuverKey.current = maneuverKey;
       }
       const from = lastPose.current;
@@ -189,10 +214,13 @@ export function CameraRig() {
         // 过渡时长随缩放跨度增加：近景之间约 1.2 s，地面 ↔ 轨道约 3.5 s。
         const dFrom = Math.max(distance(from.position, focus), 1);
         const dTo = Math.max(distance(to.position, focus), 1);
-        const durationMs = Math.min(3600, 1200 + 240 * Math.abs(Math.log(dTo / dFrom)));
+        const geocentric = wanted === 'map' && !entering;
+        const anchor = geocentric ? ZERO : focus;
+        const durationMs = geocentric ? 320 : Math.min(3600, 1200 + 240 * Math.abs(Math.log(dTo / dFrom)));
         transition.current = {
-          offset: sub(from.position, focus),
-          targetOffset: sub(from.target, focus),
+          geocentric,
+          offset: sub(from.position, anchor),
+          targetOffset: sub(from.target, anchor),
           up: from.up,
           startMs: now,
           durationMs,
@@ -210,8 +238,9 @@ export function CameraRig() {
       if (s >= 1) {
         transition.current = null;
       } else {
-        const from: CameraPose = { position: add(focus, tr.offset), target: add(focus, tr.targetOffset), up: tr.up };
-        pose = blendPoses(from, pose, focus, s);
+        const anchor = tr.geocentric ? ZERO : focus;
+        const from: CameraPose = { position: add(anchor, tr.offset), target: add(anchor, tr.targetOffset), up: tr.up };
+        pose = blendPoses(from, pose, anchor, s);
       }
     }
     lastPose.current = pose;

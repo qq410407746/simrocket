@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { Component, type ReactNode, lazy, Suspense, useMemo } from 'react';
 import { LAUNCH_SITES, getLaunchSiteOrDefault } from '@/data/launchSites';
 import { VEHICLE_CATALOG } from '@/data/vehicles';
 import { ORBIT_START_ALTITUDE, canStartInOrbit } from '@/game/simulation/startConditions';
@@ -11,11 +11,34 @@ import { type GraphicsQuality, type MenuTab, type StartMode, useGameStore } from
 import { simRuntime } from '@/stores/simRuntime';
 import { formatMass, formatNumber } from '@/utils/format';
 import { useDesignStore, resolveVehicle, useVehicleDefinition } from '@/stores/designStore';
-import { DesignWorkshop } from './DesignWorkshop';
-import { LogbookMenu } from './LogbookMenu';
 import { MissionBriefing, MissionList } from './MissionMenu';
-import { LaunchWindowDetail, LaunchWindowSetup } from './LaunchWindowMenu';
-import { WikiArticleView, WikiIndex } from './WikiMenu';
+
+const DesignWorkshop = lazy(() => import('./DesignWorkshop').then((m) => ({ default: m.DesignWorkshop })));
+const LogbookMenu = lazy(() => import('./LogbookMenu').then((m) => ({ default: m.LogbookMenu })));
+const LaunchWindowSetup = lazy(() => import('./LaunchWindowMenu').then((m) => ({ default: m.LaunchWindowSetup })));
+const LaunchWindowDetail = lazy(() => import('./LaunchWindowMenu').then((m) => ({ default: m.LaunchWindowDetail })));
+const WikiIndex = lazy(() => import('./WikiMenu').then((m) => ({ default: m.WikiIndex })));
+const WikiArticleView = lazy(() => import('./WikiMenu').then((m) => ({ default: m.WikiArticleView })));
+
+/** 旧页面遇到部署更新时，分块可能失效。保留菜单和三维场景供玩家继续使用。 */
+class MenuBoundary extends Component<{ children: ReactNode; error: ReactNode }, { failed: boolean }> {
+  override state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  override render() { return this.state.failed ? this.props.error : this.props.children; }
+}
+
+function MenuSlot({ children }: { children: ReactNode }) {
+  const { t } = useI18n();
+  const error = <div className="panel-frame pointer-events-auto self-start rounded p-3 text-xs" role="alert">
+    {t('本页加载失败。', 'Page failed to load.')}
+    <button className="ml-2 text-data underline" onClick={() => window.location.reload()}>{t('刷新页面', 'Reload')}</button>
+  </div>;
+  return <MenuBoundary error={error}>
+    <Suspense fallback={<span className="text-xs text-ink-dim" role="status">{t('载入中…', 'Loading…')}</span>}>
+      {children}
+    </Suspense>
+  </MenuBoundary>;
+}
 
 const QUALITY_LABEL: Record<GraphicsQuality, readonly [string, string]> = { low: ['低', 'Low'], medium: ['中', 'Medium'], high: ['高', 'High'] };
 
@@ -241,12 +264,14 @@ export function MainMenu() {
           })}
         </nav>
 
-        {tab === 'missions' && <MissionList />}
-        {tab === 'sandbox' && <SandboxSetup />}
-        {tab === 'logbook' && <LogbookMenu />}
-        {tab === 'design' && <DesignWorkshop />}
-        {tab === 'windows' && <LaunchWindowSetup />}
-        {tab === 'wiki' && <WikiIndex />}
+        <MenuSlot key={tab}>
+          {tab === 'missions' && <MissionList />}
+          {tab === 'sandbox' && <SandboxSetup />}
+          {tab === 'logbook' && <LogbookMenu />}
+          {tab === 'design' && <DesignWorkshop />}
+          {tab === 'windows' && <LaunchWindowSetup />}
+          {tab === 'wiki' && <WikiIndex />}
+        </MenuSlot>
 
         <footer data-testid="menu-settings" className="mt-auto flex shrink-0 flex-col gap-2 border-t border-line/60 pt-3">
           <div className="flex items-center justify-between">
@@ -283,9 +308,11 @@ export function MainMenu() {
           </p>
         </footer>
       </div>
-      {tab === 'missions' && <MissionBriefing />}
-      {tab === 'windows' && <LaunchWindowDetail />}
-      {tab === 'wiki' && <WikiArticleView />}
+      <MenuSlot key={`detail-${tab}`}>
+        {tab === 'missions' && <MissionBriefing />}
+        {tab === 'windows' && <LaunchWindowDetail />}
+        {tab === 'wiki' && <WikiArticleView />}
+      </MenuSlot>
     </div>
   );
 }
