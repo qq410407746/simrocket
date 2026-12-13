@@ -1,3 +1,4 @@
+import { targetAt } from '@/game/physics/orbital/rendezvous';
 import { nodeAtPosition } from '@/game/physics/orbital/planning';
 import { ecefToEci, geodeticToEcef } from '@/game/physics/frames/frames';
 import { groundTrack, SYNCHRONOUS_RADIUS } from '@/game/physics/orbital/advanced';
@@ -74,7 +75,7 @@ class PolyLine {
   }
 }
 
-const createLabelTexture = (label: string, color: string, shape: 'up' | 'down' | 'cross'): CanvasTexture => {
+const createLabelTexture = (label: string, color: string, shape: 'up' | 'down' | 'cross' | 'station'): CanvasTexture => {
   const size = 128;
   const canvas = document.createElement('canvas');
   canvas.width = size;
@@ -87,7 +88,17 @@ const createLabelTexture = (label: string, color: string, shape: 'up' | 'down' |
     ctx.lineWidth = 8;
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
-    if (shape === 'cross') {
+    if (shape === 'station') {
+      ctx.beginPath();
+      ctx.moveTo(c, c - 24);
+      ctx.lineTo(c + 24, c);
+      ctx.lineTo(c, c + 24);
+      ctx.lineTo(c - 24, c);
+      ctx.closePath();
+      ctx.fillStyle = '#071526';
+      ctx.fill();
+      ctx.stroke();
+    } else if (shape === 'cross') {
       for (const s of [1, -1]) {
         ctx.beginPath();
         ctx.moveTo(c - 26, c - 26 * s);
@@ -127,6 +138,7 @@ export function OrbitMap() {
   const predicted = useMemo(() => new PolyLine(PREDICTION_POINTS, '#ffb347', 2.2, 0.95), []);
   const planned = useMemo(() => new PolyLine(ORBIT_SEGMENTS + 1, '#c4a5ff', 2, 0.9), []);
   const ground = useMemo(() => new PolyLine(181, '#a5d6a7', 1.5, 0.65), []);
+  const stationMarker = useRef<Sprite>(null);
   const maneuverMarker = useRef<Sprite>(null);
   const targetOrbit = useMemo(() => new PolyLine(ORBIT_SEGMENTS + 1, '#86efac', 1.5, 0.7), []);
   const apoapsis = useRef<Sprite>(null);
@@ -137,6 +149,7 @@ export function OrbitMap() {
       apoapsis: createLabelTexture('Ap', '#5fd4ff', 'up'),
       periapsis: createLabelTexture('Pe', '#5fd4ff', 'down'),
       impact: createLabelTexture('', '#ff5d5d', 'cross'),
+      station: createLabelTexture('', '#86efac', 'station'),
       maneuver: createLabelTexture('Δv', '#c4a5ff', 'up'),
     }),
     [],
@@ -174,6 +187,7 @@ export function OrbitMap() {
 
     planned.object.visible = false; targetOrbit.object.visible = false; ground.object.visible = false;
     placeMarker(maneuverMarker.current, null);
+    placeMarker(stationMarker.current, null);
     if (visibility <= 0) {
       orbit.update(0, () => undefined, 0);
       predicted.update(0, () => undefined, 0);
@@ -221,6 +235,12 @@ export function OrbitMap() {
         out[offset + 1] = eci.z - camera.z;
         out[offset + 2] = -(eci.y - camera.y);
       }, visibility);
+    }
+    const snapshot = frameState.snapshot;
+    const station = snapshot?.target && targetAt(snapshot.target, frameState.simTime - snapshot.simTime);
+    if (station) {
+      drawOrbit(targetOrbit, station.position, station.velocity);
+      placeMarker(stationMarker.current, station.position);
     }
     const mission = simRuntime.context.mission;
     const status = useSimStore.getState().mission;
@@ -283,6 +303,9 @@ export function OrbitMap() {
         <spriteMaterial map={textures.maneuver} sizeAttenuation={false} depthTest={false} depthWrite={false} transparent />
       </sprite>
       <primitive object={targetOrbit.object} />
+      <sprite ref={stationMarker} visible={false} renderOrder={10}>
+        <spriteMaterial map={textures.station} sizeAttenuation={false} depthTest={false} depthWrite={false} transparent />
+      </sprite>
       <sprite ref={apoapsis} visible={false} renderOrder={9}>
         <spriteMaterial map={textures.apoapsis} sizeAttenuation={false} depthTest={false} depthWrite={false} transparent />
       </sprite>

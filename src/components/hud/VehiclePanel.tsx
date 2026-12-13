@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { stageStyle } from '@/data/rocketStyles';
 import { useVehicleDefinition } from '@/stores/designStore';
 import { analyzeVehicle } from '@/game/vehicles/analysis';
 import { useI18n } from '@/i18n';
@@ -83,6 +84,7 @@ export function VehiclePanel() {
         </li>
         {[...vehicle.stages].reverse().map((stage, reversedIndex) => {
           const index = vehicle.stages.length - 1 - reversedIndex;
+          const { chambers } = stageStyle(stage.engine.id);
           const attached = t?.stageAttached[index] ?? true;
           const remaining = t?.stagePropellant[index] ?? stage.propellantMass;
           const fraction = stage.propellantMass > 0 ? remaining / stage.propellantMass : 0;
@@ -103,6 +105,12 @@ export function VehiclePanel() {
                 </span>
                 <span className="readout text-[11px] text-ink-dim">{attached ? `${formatNumber(fraction * 100, 1)}%` : tr('已分离', 'Separated')}</span>
               </div>
+              {attached && chambers > 1 && (
+                <p className="mt-0.5 text-[10px] text-ink-dim">
+                  {tr(`每台 ${chambers} 个主喷口，共 ${stage.engineCount * chambers} 个`,
+                    `${chambers} main nozzles per engine, ${stage.engineCount * chambers} in total`)}
+                </p>
+              )}
               {attached && (
                 <div className="mt-1">
                   <Meter fraction={fraction} tone={fraction < 0.1 ? 'danger' : fraction < 0.25 ? 'warn' : 'data'} />

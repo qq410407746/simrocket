@@ -4,6 +4,7 @@
  * 每种模式由三个参数（方位角、仰角、距离）加上当前帧的参考点决定，
  * 输出相机位置、注视点与"上"方向。模式切换时在两个位姿之间平滑过渡。
  */
+import type { MapAction } from '@/stores/mapViewStore';
 import { EARTH } from '@/game/physics/constants';
 import { enuBasisAt } from '@/game/physics/frames/frames';
 import {
@@ -207,7 +208,7 @@ export const fitMapView = (position: Vec3, velocity: Vec3, apoapsisRadius: numbe
   const northward = h.z >= 0 ? h : scale(h, -1);
   const outward = normalize(position, UNIT_X);
   const direction = normalize(add(scale(northward, 0.8), scale(outward, 0.6)), UNIT_Z);
-  const extent = Math.max(EARTH.RADIUS, Math.min(apoapsisRadius, 12 * EARTH.RADIUS));
+  const extent = Number.isNaN(apoapsisRadius) ? EARTH.RADIUS : Math.max(EARTH.RADIUS, Math.min(apoapsisRadius, 12 * EARTH.RADIUS));
   // 竖直视场 45°：距离取 5.4 倍时，近地轨道连同地球约占画面高度的 45%，
   // 正好落在导航球上方、两侧仪表面板之间的空白区域里（画面主点同时上移，见 CameraRig）
   return { ...inertialAnglesFromDirection(direction), distance: 5.4 * extent };
@@ -223,4 +224,34 @@ export const horizonDirection = (azimuth: number, elevation: number, at: Vec3): 
 export const inertialAnglesFromDirection = (dir: Vec3): { azimuth: number; elevation: number } => {
   const d = normalize(dir);
   return { azimuth: Math.atan2(d.y, d.x), elevation: Math.asin(Math.max(-1, Math.min(1, d.z))) };
+};
+
+/** 快捷视角保持地心为锚点。沿交线看时，轨道面与赤道面都投影为直线。 */
+export const mapViewFor = (
+  action: MapAction,
+  current: OrbitParams, position: Vec3, velocity: Vec3, apoapsis: number, node?: Vec3,
+): OrbitParams => {
+  const fit = fitMapView(position, velocity, apoapsis);
+  const normal = normalize(cross(position, velocity), UNIT_Z);
+  const view = (direction: Vec3, distance = fit.distance) =>
+    clampParams('map', { ...inertialAnglesFromDirection(direction), distance });
+  const shift = (azimuth: number, elevation: number, factor = 1) => clampParams('map', {
+    azimuth: current.azimuth + azimuth * DEG,
+    elevation: current.elevation + elevation * DEG,
+    distance: current.distance * factor,
+  });
+  switch (action) {
+    case 'fit': return fit;
+    case 'plane': return view(normal.z < 0 ? scale(normal, -1) : normal);
+    case 'side': return view(normalize(cross(UNIT_Z, normal), UNIT_X));
+    case 'north': return view(UNIT_Z);
+    case 'craft': return view(position, Math.max(3 * EARTH.RADIUS, length(position) * 1.6));
+    case 'node': return node ? view(node, Math.max(3 * EARTH.RADIUS, length(node) * 1.6)) : current;
+    case 'left': return shift(15, 0);
+    case 'right': return shift(-15, 0);
+    case 'up': return shift(0, 10);
+    case 'down': return shift(0, -10);
+    case 'closer': return shift(0, 0, 0.8);
+    case 'farther': return shift(0, 0, 1.25);
+  }
 };

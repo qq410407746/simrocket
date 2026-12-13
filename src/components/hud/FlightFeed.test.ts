@@ -119,7 +119,7 @@ describe('FlightFeed current language', () => {
     useGameStore.setState({ language: 'en', cameraMode: 'map' });
     const english = render();
     expect(english).toContain('Press T for retrograde hold');
-    expect(english).toContain('pl-[15.75rem]');
+    expect(english).not.toContain('pl-[15.75rem]');
     expect(english).not.toMatch(/\p{Script=Han}/u);
     useGameStore.setState({ language: 'zh' });
     expect(render()).toContain('任务：返回地球');

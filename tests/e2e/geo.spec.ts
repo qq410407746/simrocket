@@ -242,3 +242,46 @@ test('从发射台规划并执行 GTO、远地点圆化、部署卫星并确认 
   expect(problems).toEqual([]);
   await page.screenshot({ path: info.outputPath('阶段六任务完成.png') });
 });
+
+test('辅助视野只改变相机，手动视角跨节点修改保留，全览恢复自动取景', async ({ page }) => {
+  await page.goto('/');
+  const click = (id: string) => page.getByTestId(id).click();
+  await click('quality-low');
+  await click('tab-sandbox');
+  await click('vehicle-atlas-v-401');
+  await click('start-orbit');
+  await click('enter-flight');
+  await click('pause-button');
+  await click('camera-map');
+  type ViewWindow = Window & { __orbitalFrontier: {
+    frame(): { cameraPosition: { x: number; y: number; z: number } };
+    snapshot(): { vehicle: unknown } | null;
+  } };
+  const camera = () => page.evaluate(() => {
+    const p = (window as unknown as ViewWindow).__orbitalFrontier.frame().cameraPosition;
+    return Math.hypot(p.x, p.y, p.z);
+  });
+  const body = () => page.evaluate(() => JSON.stringify((window as unknown as ViewWindow).__orbitalFrontier.snapshot()?.vehicle));
+  const before = await body();
+  await expect(page.getByTestId('map-view-node')).toBeDisabled();
+  await expect.poll(camera).toBeGreaterThan(34_000_000);
+  await click('map-toggle-ball');
+  await expect(page.getByTestId('navball')).toBeHidden();
+  await click('map-view-plane');
+  await click('map-view-closer');
+  await expect.poll(camera).toBeLessThan(29_000_000);
+  await page.getByTestId('maneuver-panel').locator(':scope > summary').click();
+  await click('plan-gto');
+  await expect(page.getByTestId('map-view-node')).toBeEnabled();
+  await expect(page.getByTestId('map-view-fit')).toHaveAttribute('aria-pressed', 'false');
+  await click('map-view-node');
+  await expect.poll(camera).toBeLessThan(20_000_000);
+  await click('map-view-fit');
+  await expect.poll(camera).toBeGreaterThan(200_000_000);
+  await click('clear-maneuver');
+  await expect.poll(camera).toBeLessThan(36_000_000);
+  expect(await body()).toBe(before);
+  await click('camera-chase');
+  await expect(page.getByTestId('map-views')).toHaveCount(0);
+  await expect(page.getByTestId('navball')).toBeVisible();
+});

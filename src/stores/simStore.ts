@@ -5,6 +5,7 @@
 import { create } from 'zustand';
 import type { MissionScore, MissionState } from '@/game/missions/types';
 import type { FlightEvent, FlightOutcome, FlightStats, PredictedImpact, TimeWarp } from '@/game/simulation/types';
+import type { RendezvousTelemetry } from '@/game/telemetry/rendezvous';
 import type { Telemetry } from '@/game/telemetry/telemetry';
 import type { SimulationExecution } from '@/workers/SimulationClient';
 
@@ -19,6 +20,7 @@ interface SimState {
   /** 物理实际运行位置：Web Worker 或主线程降级。 */
   execution: SimulationExecution | null;
   telemetry: Telemetry | null;
+  rendezvous: RendezvousTelemetry | null;
   paused: boolean;
   timeWarp: TimeWarp;
   /** 当前物理状态允许的最大时间倍率。 */
@@ -48,6 +50,7 @@ export const INITIAL_SIM_STATE: SimState = {
   errorMessage: null,
   execution: null,
   telemetry: null,
+  rendezvous: null,
   paused: false,
   timeWarp: 1,
   maxTimeWarp: 1000,

@@ -58,7 +58,9 @@ const TONE: Partial<Record<FlightEvent['kind'], string>> = {
 
 /** 屏幕上方居中的任务条、操作提示与最近的飞行事件。 */
 export function FlightFeed() {
-  const { language } = useI18n();
+  const { language, t } = useI18n();
+  const trainingMap = useGameStore(s => s.rendezvousTraining && s.cameraMode === 'map');
+  const preview = useSimStore(s => !!s.rendezvous?.planned);
   const vehicle = useVehicleDefinition(useGameStore((s) => s.vehicleId));
   const site = getLaunchSiteOrDefault(useGameStore((s) => s.siteId));
   const telemetry = useSimStore((s) => s.telemetry);
@@ -66,13 +68,17 @@ export function FlightFeed() {
   const liftoffTime = useSimStore((s) => s.liftoffTime);
   const mission = findMission(useSimStore((s) => s.missionId)) ?? null;
   const missionState = useSimStore((s) => s.mission);
-  const mapMode = useGameStore((s) => s.cameraMode === 'map');
-  const hint = missionFlightHint(telemetry, vehicle, mission, missionState, site.latitudeDeg * DEG2RAD, language);
+  const guidance = missionFlightHint(telemetry, vehicle, mission, missionState, site.latitudeDeg * DEG2RAD, language);
+  const hint = trainingMap && telemetry?.phase === 'flight' && !telemetry.ignited
+    && telemetry.simTime < 20 && guidance?.tone !== 'warn'
+    ? { tone: 'info', text: preview
+      ? t('比较右侧的最近距离和速度差。要实际点火，先指向机动方向，再启动发动机。', 'Compare the closest ranges and relative speeds. To burn, align with the maneuver and enable the engine.')
+      : t('绿色菱形是训练站。暂停后选择左侧的交会草案，看看何时最接近。', 'The green diamond marks the station. Pause and try the rendezvous plan on the left.') }
+    : guidance;
   const recent = events.slice(-4);
 
   return (
-    // 地图视角下左上角是地图图例（宽 15rem）：提示与事件记录让到它的右边
-    <div className={`pointer-events-none flex w-full flex-col items-center gap-2 ${mapMode ? 'pl-[15.75rem]' : ''}`}>
+    <div className="pointer-events-none flex w-full flex-col items-center gap-2">
       <MissionStrip />
       {hint && (
         <div

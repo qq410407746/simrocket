@@ -4,6 +4,7 @@
  * 这是物理线程（Web Worker）与主线程之间唯一的接口。全部是纯数据，
  * 可结构化克隆；主线程只读快照，永远不直接修改物理状态。
  */
+import type { OrbitTarget } from '../physics/orbital/rendezvous';
 import type { ManeuverPlan, ManeuverNode } from '../physics/orbital/advanced';
 import type { AttitudeInput } from '../physics/attitude/attitude';
 import type { AttitudeMode } from '../physics/attitude/pointing';
@@ -54,6 +55,8 @@ export interface SimulationConfig {
   readonly epochJulianDate: number;
   /** 给出时跳过发射台阶段，直接以该状态进入自由飞行。 */
   readonly initialState?: InitialFlightState;
+  /** 无动力目标在 t = 0 的地心惯性状态。 */
+  readonly target?: OrbitTarget;
 }
 
 /** 本次飞行的统计量（自起飞起累计）。 */
@@ -217,6 +220,8 @@ export interface SimSnapshot {
   /** 飞行结果；飞行尚未结束时为 null。 */
   readonly outcome: FlightOutcome | null;
   readonly debris: readonly DebrisState[];
+  /** 目标与主飞船共享 simTime，独立于分离体。 */
+  readonly target?: OrbitTarget | null;
   readonly maneuver?: (ManeuverPlan & { readonly remaining: Vec3 }) | null;
   readonly satelliteDeployedAt?: number | null;
   /** 最近推进是否使用真空解析传播，供渲染插值选择同一模型。 */

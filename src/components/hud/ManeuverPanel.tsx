@@ -1,3 +1,4 @@
+import { TRAINING_NODE } from '@/data/rendezvous';
 import { useState } from 'react';
 import { EARTH, RAD2DEG, STANDARD_GRAVITY } from '@/game/physics/constants';
 import { length } from '@/game/physics/math/vec3';
@@ -33,8 +34,21 @@ export function ManeuverPanel() {
   const preset = (kind: ManeuverPreset) => commit(suggestManeuver(snap.vehicle.body.position,snap.vehicle.body.velocity,snap.simTime,kind));
   const points = orbit && Number.isFinite(orbit.period) ? groundTrack(snap.vehicle.body.position,snap.vehicle.body.velocity,snap.simTime,simRuntime.earthAngleAtEpoch,orbit.period) : [];
   const button = 'rounded border border-line px-2 py-1 text-ink hover:border-data disabled:opacity-40';
-  return <details className="mt-2 border-t border-line pt-2" data-testid="maneuver-panel">
+  return <details open={!!snap.target} className="mt-2 border-t border-line pt-2" data-testid="maneuver-panel">
     <summary className="cursor-pointer text-data">{t('高级轨道：机动规划与地面轨迹', 'Advanced orbit: maneuver planning and ground track')}</summary>
+    {snap.target && <div className="my-2 rounded border border-emerald-300/30 bg-emerald-300/5 p-2">
+      <button data-testid="plan-rendezvous" className={button} disabled={snap.simTime >= TRAINING_NODE.time || snap.vehicle.throttle > 0}
+        onClick={() => {
+          const { time, ...components } = TRAINING_NODE;
+          setDv(components);
+          setDelay(time - snap.simTime);
+          commit(TRAINING_NODE);
+        }}>{t('交会草案 · 霍曼转移', 'Rendezvous · Hohmann transfer')}</button>
+      <p className="mt-1 text-ink-dim">{snap.simTime < TRAINING_NODE.time
+        ? t(`初始轨道示例，T+${TRAINING_NODE.time} s 顺行增加 ${TRAINING_NODE.prograde.toFixed(2)} m/s。只设节点，点火由你控制。`,
+          `Initial orbit example. Add ${TRAINING_NODE.prograde.toFixed(2)} m/s prograde at T+${TRAINING_NODE.time} s. Burn manually.`)
+        : t('示例窗口已过。升轨后可用远地点圆化匹配速度，或重新开始练习。', 'Example window passed. Circularize at apoapsis after raising the orbit, or restart.')}</p>
+    </div>}
     <div className="flex flex-wrap gap-1">
       <button data-testid="plan-gto" className={button} onClick={()=>preset('gto')}>{t('GTO 注入', 'GTO injection')}</button>
       <button data-testid="plan-equatorial" className={button} onClick={()=>preset('equatorial')}>{t('赤道圆化', 'Equatorial circularization')}</button>

@@ -12,6 +12,7 @@ import {
   computeCameraPose,
   easeInOut,
   fitMapView,
+  mapViewFor,
   inertialAnglesFromDirection,
 } from '../cameras/cameraMath';
 import {
@@ -327,5 +328,32 @@ describe('地球遮挡判断', () => {
     expect(isOccludedByEarth(camera, vec3(EARTH.RADIUS * Math.cos(0.5), EARTH.RADIUS * Math.sin(0.5), 0))).toBe(false);
     expect(isOccludedByEarth(camera, camera)).toBe(false);
     expect(isOccludedByEarth(camera, vec3(NaN, 0, 0))).toBe(false);
+  });
+});
+
+describe('地图快捷取景', () => {
+  const r = vec3(7e6, 0, 0);
+  const v = vec3(0, 6000, 4000);
+  const view = fitMapView(r, v, 7e6);
+  const normal = normalize(cross(r, v));
+  const direction = (action: 'plane' | 'side' | 'node') => normalize(computeCameraPose(
+    'map', mapViewFor(action, view, r, v, 7e6, vec3(0, 7e6, 0)), { focus: r, site: r },
+  ).position);
+
+  it('俯视对准法线，侧视沿赤道与轨道面的交线，找节点转向节点所在侧', () => {
+    expect(dot(direction('plane'), normal)).toBeCloseTo(1, 10);
+    expect(dot(direction('side'), normal)).toBeCloseTo(0, 10);
+    expect(direction('side').z).toBeCloseTo(0, 10);
+    expect(direction('node').y).toBeCloseTo(1, 10);
+  });
+
+  it('缩放互逆，连续放大有下限，退化轨道与缺失节点仍可取景', () => {
+    const closer = mapViewFor('closer', view, r, v, 7e6);
+    expect(mapViewFor('farther', closer, r, v, 7e6).distance).toBeCloseTo(view.distance);
+    expect(mapViewFor('closer', { ...view, distance: 1 }, r, v, 7e6).distance).toBe(MODE_LIMITS.map.minDistance);
+    expect(mapViewFor('node', view, r, v, 7e6)).toEqual(view);
+    for (const action of ['fit', 'side', 'plane', 'north', 'craft'] as const) {
+      expect(Object.values(mapViewFor(action, view, r, r, NaN)).every(Number.isFinite)).toBe(true);
+    }
   });
 });

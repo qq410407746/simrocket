@@ -47,7 +47,8 @@ describe('火箭外形生成', () => {
     }
   });
 
-  it('每一级的喷管数量与尾焰出口数量等于发动机台数', () => {
+  it('主喷口与尾焰一一对应，按燃烧室数量拆分多室发动机', () => {
+    const chambers: Record<string, number> = { 'rd-107a': 4, 'rd-108a': 4, 'rd-0110': 4, 'rd-180': 2 };
     for (const vehicle of VEHICLE_CATALOG) {
       const layout = buildRocketLayout(vehicle);
       vehicle.stages.forEach((stage, i) => {
@@ -55,10 +56,30 @@ describe('火箭外形生成', () => {
         const own = layout.sections.filter((s) => s.kind === 'stage' && s.stageIndex === i);
         const nozzles = own.reduce((n, section) => n + section.parts.filter((p) => p.kind === 'nozzle').length, 0);
         const plumes = own.reduce((n, section) => n + section.plumes.length, 0);
-        expect(nozzles).toBe(stage.engineCount);
-        expect(plumes).toBe(stage.engineCount);
+        expect(nozzles).toBe(stage.engineCount * (chambers[stage.engine.id] ?? 1));
+        expect(plumes).toBe(nozzles);
+        for (const section of own) {
+          expect(section.parts.filter((p) => p.kind === 'nozzle').map(({ x, y, z, exitRadius }) =>
+            ({ x, y, z, radius: exitRadius }))).toEqual(section.plumes);
+        }
       });
     }
+  });
+
+  it('型号轮廓包含红石尾翼、联盟向心头锥与级间桁架、宇宙神芯级涂装', () => {
+    const model = (id: string) => buildRocketLayout(VEHICLE_CATALOG.find((v) => v.id === id)!).sections;
+    expect(model('mercury-redstone')[0]!.parts.filter((p) => p.kind === 'fin')).toHaveLength(4);
+    const soyuz = model('soyuz-2-1a');
+    for (const booster of soyuz.filter((s) => s.stageIndex === 0)) {
+      const cone = booster.parts.find((p) => p.kind === 'lathe' && p.tipOffset);
+      if (cone?.kind !== 'lathe' || !cone.tipOffset) throw new Error('缺少助推器头锥');
+      const [x, z] = cone.tipOffset;
+      expect(x * booster.offsetX + z * booster.offsetZ).toBeLessThan(0);
+      const tip = Math.hypot(booster.offsetX + x, booster.offsetZ + z);
+      expect(tip - cone.profile[1]![0]).toBeCloseTo(2.95 / 2, 8);
+    }
+    expect(soyuz.find((s) => s.stageIndex === 1)!.parts.some((p) => p.kind === 'strut')).toBe(true);
+    expect(model('atlas-v-401')[0]!.parts.some((p) => p.kind === 'lathe' && p.material === 'copper')).toBe(true);
   });
 
   it('级间段属于下面一级，长度覆盖上面一级的发动机舱', () => {
