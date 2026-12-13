@@ -89,7 +89,7 @@ Acceptance criteria:
 | Basic time warp | ✅ | 1×–1000× (already present in stages 1 and 2); auto-pointing does not limit the rate. At 1000× a low-Earth-orbit revolution takes about 5 s |
 | Start from low Earth orbit | ✅ | A starting point selectable in the main menu (200 km circular orbit), for practising orbital manoeuvres; not in the original plan, added as a beginner's aid |
 | High-warp coasting in orbit via analytic propagation | ✅ | Up to 100000× in safe vacuum intervals; conservative rate reduction at atmosphere, thrust, control, separated-body and node boundaries |
-| Ground track | ✅ | Earth surface and latitude–longitude grid plane map; next revolution, including rotation |
+| Ground track | ✅ | Next revolution on the globe, including rotation |
 | J2 and other orbital perturbations | ⬜ | Stage 7 (expert difficulty). At present the orbital plane is fixed in inertial space |
 
 ## Stage 4: Atmosphere and thermal protection ✅
@@ -171,7 +171,7 @@ all seven missions are flown to a conclusion in unit tests by a test pilot that 
 - ✅ Analytic coasting: 100000× in safe vacuum intervals, 0.02 s time grid, batches of at most 60 s; critical boundaries fall back to RK4.
 - ✅ Single manoeuvre node: double-click the orbit to pick a point, create a node by delay, edit three components, post-burn orbit preview, navball marker and manoeuvre pointing.
 - ✅ Planning drafts for GTO injection, equatorial-node circularisation, apoapsis circularisation and synchronous-altitude correction. None executes automatically.
-- ✅ Ground track (sphere and latitude–longitude grid); target reference orbit. No land base map and no encounter prediction.
+- ✅ Ground track on the globe and target reference orbit.
 - ✅ Synchronous communications satellite mission (now the Atlas V 401 launched from Cape Canaveral), confirming in order the parking orbit, GTO, GEO, deployment and the GEO after deployment.
 - ✅ Full physics pilot and the full browser flow pass; 785 unit tests and 32 browser tests all have passing records, round-by-round results in TESTING.
 - ⬜ Optional shock-layer radiative heating is not implemented; no high-speed return mission was added this time.

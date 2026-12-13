@@ -33,8 +33,8 @@ export function LaunchSite({ site, vehicle, shadows }: LaunchSiteProps) {
   useFrame(() => {
     const g = group.current;
     if (!g) return;
-    g.visible = frameState.valid;
-    if (!frameState.valid) return;
+    g.visible = frameState.valid && !frameState.earthHidden;
+    if (!g.visible) return;
     const sitePos = frameState.sitePosition;
     const { east, north, up } = enuBasisAt(sitePos);
     eciToRenderRelative(sitePos, frameState.cameraPosition, g.position);

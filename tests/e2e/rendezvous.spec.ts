@@ -35,6 +35,11 @@ test('空间站交会练习对比滑行与变轨，重开和返回自由飞行�
   await expect(button('rendezvous-panel')).toContainText('点火后');
   expect(await snapshot()).toEqual(initial);
   await page.screenshot({ path: info.outputPath('空间站交会练习.png') });
+  await click('map-toggle-earth');
+  await expect(button('map-toggle-earth')).toHaveAttribute('aria-pressed', 'true');
+  await expect(button('transfer-curve')).toBeVisible();
+  await page.screenshot({ path: info.outputPath('交会轨道编辑.png') });
+  await click('map-toggle-earth');
   const curve = button('transfer-curve').locator('polyline');
   const original = await curve.getAttribute('points');
   await button('maneuver-editor').locator('summary').click();

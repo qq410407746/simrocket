@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { EARTH, RAD2DEG, STANDARD_GRAVITY } from '@/game/physics/constants';
 import { length } from '@/game/physics/math/vec3';
 import { elementsFromState } from '@/game/physics/orbital/elements';
-import { groundTrack, planManeuver, splitGroundTrack, type ManeuverNode } from '@/game/physics/orbital/advanced';
+import { planManeuver, type ManeuverNode } from '@/game/physics/orbital/advanced';
 import { suggestManeuver, type ManeuverPreset } from '@/game/physics/orbital/planning';
 import { activePropulsion } from '@/game/vehicles/configuration';
 import { useI18n } from '@/i18n';
@@ -21,7 +21,6 @@ export function ManeuverPanel() {
   const snap = simRuntime.snapshots.latest;
   if (!snap || !telemetry || telemetry.phase !== 'flight') return null;
   const plan = snap.maneuver;
-  const orbit = telemetry.orbit;
   const propulsion = simRuntime.config ? activePropulsion(simRuntime.config.vehicle, snap.vehicle) : null;
   const budget = plan ? length(plan.deltaVelocity) : 0;
   const duration = propulsion ? snap.vehicle.mass * (1 - Math.exp(-budget / (STANDARD_GRAVITY * propulsion.engine.ispVacuum))) / (propulsion.engine.thrustVacuum * propulsion.engineCount / (STANDARD_GRAVITY * propulsion.engine.ispVacuum)) : 0;
@@ -32,10 +31,9 @@ export function ManeuverPanel() {
     simRuntime.setManeuver(node); setNotice(t('已规划机动；确认预览后指向机动方向。', 'Maneuver planned. Check the preview, then point at the maneuver direction.'));
   };
   const preset = (kind: ManeuverPreset) => commit(suggestManeuver(snap.vehicle.body.position,snap.vehicle.body.velocity,snap.simTime,kind));
-  const points = orbit && Number.isFinite(orbit.period) ? groundTrack(snap.vehicle.body.position,snap.vehicle.body.velocity,snap.simTime,simRuntime.earthAngleAtEpoch,orbit.period) : [];
   const button = 'rounded border border-line px-2 py-1 text-ink hover:border-data disabled:opacity-40';
   return <details open={!!snap.target} className="mt-2 border-t border-line pt-2" data-testid="maneuver-panel">
-    <summary className="cursor-pointer text-data">{t('高级轨道：机动规划与地面轨迹', 'Advanced orbit: maneuver planning and ground track')}</summary>
+    <summary className="cursor-pointer text-data">{t('机动规划', 'Maneuver planning')}</summary>
     {snap.target && <div className="my-2 rounded border border-emerald-300/30 bg-emerald-300/5 p-2">
       <button data-testid="plan-rendezvous" className={button} disabled={snap.simTime >= TRAINING_NODE.time || snap.vehicle.throttle > 0}
         onClick={() => {
@@ -85,12 +83,5 @@ export function ManeuverPanel() {
     <p>{t('双击青色轨道选择节点位置；在下方填写增量后点击“更新所选节点”。也可用延时或快捷草案创建。紫色：点火后预览轨道；绿色：任务目标轨道（未约束的轨道面沿用当前方向）。', 'Double-click the cyan orbit to place a node, enter the Δv below, then click “Update selected node”. You can also create one with a delay or a quick preset. Purple: post-burn preview orbit; green: mission target orbit (unconstrained plane angles follow the current orbit).')}</p>
     <p className="my-2">{t('节点为瞬时点火预览；实际发动机有限时长。先按预计燃烧时长的一半提前点火，再按剩余 Δv 关机，最后核对轨道。GTO 点火若剩余量接近零但远地点仍偏低，改顺行补推至远地点约35793 km。', 'A node previews an instantaneous burn, but real engines burn for a finite time. Ignite half the estimated burn time early, shut down by the remaining Δv, then check the orbit. If the GTO burn’s remaining Δv is near zero but apoapsis is still low, burn prograde until apoapsis reaches about 35,793 km.')}</p>
     </details>
-    <p className="mt-2 text-data">{t('未来一圈地面轨迹', 'Ground track for the next orbit')}</p>
-    <svg viewBox="0 0 360 180" aria-label={t('未来一圈地面轨迹', 'Ground track for the next orbit')} className="my-2 w-full border border-line bg-void" data-testid="ground-track">
-      {[45,90,135].map(y=><path key={y} d={`M0 ${y}H360`} stroke="#304050" fill="none"/>)}
-      {[90,180,270].map(x=><path key={x} d={`M${x} 0V180`} stroke="#304050" fill="none"/>)}
-      {splitGroundTrack(points).map((line,i)=><polyline key={i} fill="none" stroke="#86efac" strokeWidth="1.5" points={line.map(p=>`${180+p.longitude*RAD2DEG},${90-p.latitude*RAD2DEG}`).join(' ')}/>)}
-    </svg>
-    <p>{t('左／右：西经180°／东经180°；上／下：北极／南极。绿色为未来一圈星下点轨迹，已计入地球自转。', 'Left / right: 180° W / 180° E; top / bottom: North / South Pole. Green is the sub-satellite track for the next orbit, including Earth’s rotation.')}</p>
   </details>;
 }

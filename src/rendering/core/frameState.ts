@@ -63,6 +63,8 @@ export interface FrameState {
    * 行星着色器同时输出深度，使轨道在地球背面的部分被正确遮挡。
    */
   mapVisibility: number;
+  /** 仅在轨道地图中生效。地球、地表轨迹和标记遮挡共用这一帧的值。 */
+  earthHidden: boolean;
 }
 
 export const frameState: FrameState = {
@@ -89,6 +91,7 @@ export const frameState: FrameState = {
   cameraNear: 1,
   cameraFar: 1e7,
   mapVisibility: 0,
+  earthHidden: false,
 };
 
 /** 渲染回调的执行顺序（useFrame 优先级；负数先执行且不接管渲染循环）。 */

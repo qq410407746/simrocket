@@ -358,7 +358,7 @@ looks uniform. The camera is always constrained to be above the ground.
 | --- | --- |
 | Autopilot (automatic ascent, automatic execution of manoeuvres) | Add `game/autopilot` producing the same commands as the keyboard; the test `AscentPilot` and `HandFlownPilot` have verified this path. Auto-pointing (implemented in stage 3) is its attitude channel |
 | Manoeuvre nodes (implemented) | `physics/orbital/advanced.ts` provides the impulse preview; the map shows nodes, and Simulation supports pointing along the manoeuvre direction |
-| Ground track (implemented) | Analytic sampling with Earth rotation removed, shown on the sphere and on the latitude–longitude grid; no land base map yet |
+| Ground track (implemented) | Analytic sampling with Earth rotation removed, shown on the globe when Earth is visible |
 | Aerodynamic moments, torque-driven attitude | Extend `physics/aerodynamics` (it already has axial and normal forces on the body axis; adding the centre-of-pressure position gives the moment) and `physics/attitude` |
 | Re-entry guidance | The bank angle of trimmed re-entry is already a command channel (`setBankAngle`); the guidance law only needs to give the bank angle from impact-point error and g-load |
 | Roll programme | Add a post-lift-off roll target in `Simulation.bodyRateCommand`; the key conversion in `game/missions/guidance.ts` then simplifies |

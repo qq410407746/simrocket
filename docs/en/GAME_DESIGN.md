@@ -270,7 +270,7 @@ and see the orbit shape change in real time.
 - On entering the map the view frames automatically (the whole orbit lands in the upper centre of the screen); afterwards you can drag to rotate and scroll to zoom.
 - A suborbital orbit draws only the arc above the ground; an escape orbit is drawn out to 60 Earth radii.
 - The green target reference orbit, the purple manoeuvre preview and nodes, and the ground track of the next revolution are implemented. Double-click the cyan orbit to pick a point and then edit the velocity increments; no drag handles are provided.
-- Predicted encounters are not implemented. The ground-track plane map has a graticule and no land base map.
+- Hide Earth in Map views to hide the ground track and pick a point on the far side of the orbit.
 
 ## 7. Interface
 

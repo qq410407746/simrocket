@@ -297,6 +297,7 @@ export function CameraRig() {
     frameState.cameraNear = near;
     frameState.cameraFar = far;
     // 轨道地图渐显：进入地图模式且相机已经拉到高空后才开始（近地面时行星深度会与地面补丁冲突）
+    frameState.earthHidden = wanted === 'map' && useMapViewStore.getState().earthHidden;
     const mapTarget = mode.current === 'map' && cameraAltitude > 150_000 ? 1 : 0;
     const mapStep = Math.min(1, delta * 2.5);
     frameState.mapVisibility += Math.sign(mapTarget - frameState.mapVisibility) * Math.min(mapStep, Math.abs(mapTarget - frameState.mapVisibility));

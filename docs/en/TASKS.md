@@ -146,7 +146,7 @@ Project setup, physics core skeleton, simulator and Worker, basic 3D scene, main
 
 - [x] Analytic propagation integrated into SimulationHost, supporting 10000× / 100000×; safe boundaries fall back to numerical integration
 - [x] Single-node three-component planning, double-click picking, preview, navball marker and manoeuvre-direction hold
-- [x] Sphere and plane ground tracks, target orbits
+- [x] Ground tracks on the globe, target orbits
 - [x] GTO, apoapsis circularisation, equatorial inclination change and synchronous-altitude correction drafts
 - [x] GSO and GEO judged separately, including the longitude swing over the next sidereal day
 - [x] Satellite deployment, using the conservative separation process; GEO confirmed before and after deployment separately

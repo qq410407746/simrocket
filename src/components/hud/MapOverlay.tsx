@@ -1,3 +1,4 @@
+import { ORBIT_COLORS } from '@/data/orbitColors';
 import { ManeuverPanel } from './ManeuverPanel';
 import { useI18n } from '@/i18n';
 import { useGameStore } from '@/stores/gameStore';
@@ -29,15 +30,19 @@ export function MapOverlay() {
       ) : (
         <>
           <ManeuverPanel />
-          <p className="my-1.5 text-[11px] text-[#c4a5ff]">{t('紫色为机动预览，双击青色轨道选点。', 'Purple previews the burn. Double-click the cyan orbit to add a node.')}</p>
+          <p className="my-1.5 text-[11px]" style={{ color: ORBIT_COLORS.planned }}>{t('紫色为机动预览，双击青色轨道选点。', 'Purple previews the burn. Double-click the cyan orbit to add a node.')}</p>
           <ul className="flex flex-col gap-1 text-ink-dim">
             <li className="flex items-center gap-2">
-              <span className="h-0.5 w-5 rounded bg-data" aria-hidden />
+              <span className="h-[3px] w-5 rounded" style={{ backgroundColor: ORBIT_COLORS.current }} aria-hidden />
               {t('当前轨道（不计阻力的二体轨道）', 'Current orbit (two-body, no drag)')}
             </li>
             <li className="flex items-center gap-2">
-              <span className="h-0.5 w-5 rounded bg-warn" aria-hidden />
+              <span className="h-[3px] w-5 rounded" style={{ backgroundColor: ORBIT_COLORS.predicted }} aria-hidden />
               {t('预测轨迹（含大气阻力）', 'Predicted path (with drag)')}
+            </li>
+            <li className="flex items-center gap-2">
+              <span className="h-[3px] w-5 rounded" style={{ backgroundColor: ORBIT_COLORS.target }} aria-hidden />
+              {t('目标轨道（如有）', 'Target orbit (if present)')}
             </li>
             <li className="flex items-center gap-2">
               <span className="w-5 text-center font-bold text-data" aria-hidden>

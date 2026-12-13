@@ -1,3 +1,4 @@
+import { ORBIT_COLORS } from '@/data/orbitColors';
 import { targetAt } from '@/game/physics/orbital/rendezvous';
 import { nodeAtPosition } from '@/game/physics/orbital/planning';
 import { ecefToEci, geodeticToEcef } from '@/game/physics/frames/frames';
@@ -41,7 +42,7 @@ class PolyLine {
     this.attribute = this.geometry.getAttribute('instanceStart') as InterleavedBufferAttribute;
     this.segments = this.attribute.data.array as Float32Array;
     this.baseOpacity = opacity;
-    this.material = new LineMaterial({ color, linewidth: width, transparent: true, opacity, depthWrite: false });
+    this.material = new LineMaterial({ color, linewidth: width, toneMapped: false, transparent: true, opacity, depthWrite: false });
     this.object = new Line2(this.geometry, this.material);
     this.object.frustumCulled = false;
     this.object.renderOrder = 6;
@@ -62,6 +63,9 @@ class PolyLine {
     }
     this.attribute.data.needsUpdate = true;
     this.geometry.instanceCount = segmentCount;
+    // 相机相对坐标随视角变化，拾取时须按最新顶点重算包围体。
+    this.geometry.boundingBox = null;
+    this.geometry.boundingSphere = null;
     this.material.opacity = this.baseOpacity * visibility;
   }
 
@@ -134,23 +138,23 @@ const createLabelTexture = (label: string, color: string, shape: 'up' | 'down' |
  */
 export function OrbitMap() {
   const size = useThree((s) => s.size);
-  const orbit = useMemo(() => new PolyLine(ORBIT_SEGMENTS + 1, '#5fd4ff', 2.2, 0.95), []);
-  const predicted = useMemo(() => new PolyLine(PREDICTION_POINTS, '#ffb347', 2.2, 0.95), []);
-  const planned = useMemo(() => new PolyLine(ORBIT_SEGMENTS + 1, '#c4a5ff', 2, 0.9), []);
+  const orbit = useMemo(() => new PolyLine(ORBIT_SEGMENTS + 1, ORBIT_COLORS.current, 3.2, 1), []);
+  const predicted = useMemo(() => new PolyLine(PREDICTION_POINTS, ORBIT_COLORS.predicted, 2.6, 1), []);
+  const planned = useMemo(() => new PolyLine(ORBIT_SEGMENTS + 1, ORBIT_COLORS.planned, 3, 1), []);
   const ground = useMemo(() => new PolyLine(181, '#a5d6a7', 1.5, 0.65), []);
   const stationMarker = useRef<Sprite>(null);
   const maneuverMarker = useRef<Sprite>(null);
-  const targetOrbit = useMemo(() => new PolyLine(ORBIT_SEGMENTS + 1, '#86efac', 1.5, 0.7), []);
+  const targetOrbit = useMemo(() => new PolyLine(ORBIT_SEGMENTS + 1, ORBIT_COLORS.target, 2.5, 1), []);
   const apoapsis = useRef<Sprite>(null);
   const periapsis = useRef<Sprite>(null);
   const impact = useRef<Sprite>(null);
   const textures = useMemo(
     () => ({
-      apoapsis: createLabelTexture('Ap', '#5fd4ff', 'up'),
-      periapsis: createLabelTexture('Pe', '#5fd4ff', 'down'),
+      apoapsis: createLabelTexture('Ap', ORBIT_COLORS.current, 'up'),
+      periapsis: createLabelTexture('Pe', ORBIT_COLORS.current, 'down'),
       impact: createLabelTexture('', '#ff5d5d', 'cross'),
-      station: createLabelTexture('', '#86efac', 'station'),
-      maneuver: createLabelTexture('Δv', '#c4a5ff', 'up'),
+      station: createLabelTexture('', ORBIT_COLORS.target, 'station'),
+      maneuver: createLabelTexture('Δv', ORBIT_COLORS.planned, 'up'),
     }),
     [],
   );
@@ -176,7 +180,7 @@ export function OrbitMap() {
 
     const placeMarker = (sprite: Sprite | null, point: Vec3 | null): void => {
       if (!sprite) return;
-      sprite.visible = visibility > 0 && point !== null && !isOccludedByEarth(camera, point);
+      sprite.visible = visibility > 0 && point !== null && (frameState.earthHidden || !isOccludedByEarth(camera, point));
       if (!sprite.visible || !point) return;
       eciToRenderRelative(point, camera, sprite.position);
       // 标记按 CSS 像素定大小：高像素密度屏幕上不会缩小
@@ -225,7 +229,7 @@ export function OrbitMap() {
       placeMarker(maneuverMarker.current, node.position);
     }
     // 星下点轨迹随地球当前姿态显示；每个预测点已经扣除了到达时的地球自转。
-    if (elements.kind === 'elliptic' && elements.periapsisRadius > EARTH.RADIUS) {
+    if (!frameState.earthHidden && elements.kind === 'elliptic' && elements.periapsisRadius > EARTH.RADIUS) {
       const points = groundTrack(frameState.vehiclePosition, frameState.vehicleVelocity,
         frameState.simTime, simRuntime.earthAngleAtEpoch, elements.period);
       ground.update(points.length, (i, out, offset) => {
@@ -287,12 +291,15 @@ export function OrbitMap() {
 
   return (
     <>
-      <primitive object={orbit.object} onDoubleClick={(event: { point: { x: number; y: number; z: number }; stopPropagation: () => void }) => {
-        event.stopPropagation();
+      <primitive object={orbit.object} onDoubleClick={(event: { point: Vec3; pointOnLine?: Vec3; stopPropagation: () => void }) => {
         const snapshot = simRuntime.snapshots.latest;
-        if (!snapshot || snapshot.vehicle.throttle > 0) return;
-        const point = vec3(event.point.x + frameState.cameraPosition.x,
-          -event.point.z + frameState.cameraPosition.y, event.point.y + frameState.cameraPosition.z);
+        if (!orbit.object.visible || !snapshot || snapshot.vehicle.throttle > 0) return;
+        // 取折线上离鼠标最近的点，避免放宽拾取宽度后引入额外位置误差。
+        const hit = event.pointOnLine ?? event.point;
+        const camera = frameState.cameraPosition;
+        const point = vec3(hit.x + camera.x, -hit.z + camera.y, hit.y + camera.z);
+        if (!frameState.earthHidden && isOccludedByEarth(camera, point)) return;
+        event.stopPropagation();
         const node = nodeAtPosition(snapshot.vehicle.body.position, snapshot.vehicle.body.velocity, snapshot.simTime, point);
         if (node) simRuntime.setManeuver(node);
       }} />

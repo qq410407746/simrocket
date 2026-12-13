@@ -41,7 +41,11 @@ export function SceneRoot() {
       shadows={shadows ? 'percentage' : false}
       gl={{ antialias: quality !== 'low', alpha: false, stencil: false, powerPreference: 'high-performance' }}
       camera={{ fov: 45, near: 0.5, far: 1e7, position: [0, 0, 0] }}
-      onCreated={({ gl }) => gl.setClearColor(0x000000, 1)}
+      onCreated={({ gl, raycaster }) => {
+        gl.setClearColor(0x000000, 1);
+        // Line2 的命中宽度在可见线宽之外再放宽 8 个 CSS 像素，便于双击选点。
+        raycaster.params.Line2 = { threshold: 8 };
+      }}
     >
       <FrameDriver />
       <CameraRig />

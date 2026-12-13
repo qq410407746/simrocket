@@ -926,8 +926,7 @@ The thermal state still advances with the thermal model. The maximum altitude is
 
 ### 25.3 Ground track and geostationary checks
 
-For each future time the ECI state is propagated, then transformed to ECEF with the Earth rotation angle at that time to give latitude and longitude. The plane map breaks the line across ±180°;
-the sphere view marks these future latitudes and longitudes on the Earth in its current rotation. The next revolution is sampled in 180 segments, and J2, lunisolar gravity and long-term drift are not considered.
+For each future time the ECI state is propagated, then transformed to ECEF with the Earth rotation angle at that time to give latitude and longitude. The sphere view marks these future latitudes and longitudes on the Earth in its current rotation. The next revolution is sampled in 180 segments, and J2, lunisolar gravity and long-term drift are not considered.
 
 The synchronous radius `r_sync=(μ/ω²)^(1/3)` and synchronous period `T_sid=2π/ω` use the project's existing Earth constants and give an altitude of about 35793 km.
 The value differs from the commonly quoted 35786 km because this project uses a mean spherical radius of 6371 km, and the equatorial radius must not be swapped in silently.

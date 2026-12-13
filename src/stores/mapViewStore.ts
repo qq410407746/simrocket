@@ -7,8 +7,12 @@ export type MapAction = MapPreset | 'closer' | 'farther' | 'left' | 'right' | 'u
 export const useMapViewStore = create<{
   action: MapAction | null;
   selected: MapPreset | 'manual';
+  earthHidden: boolean;
+  toggleEarth: () => void;
   request: (action: MapAction) => void;
-}>(() => ({
+}>(set => ({
+  earthHidden: false,
+  toggleEarth: () => set(s => ({ earthHidden: !s.earthHidden })),
   action: null,
   selected: 'fit',
   request: (action) => useMapViewStore.setState({ action }),
