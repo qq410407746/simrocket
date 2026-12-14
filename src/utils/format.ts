@@ -80,7 +80,7 @@ export const formatDuration = (seconds: number): string => {
 export const formatUtc = (julianDate: number): string => {
   const ms = unixMsFromJulianDate(julianDate);
   if (!Number.isFinite(ms)) return PLACEHOLDER;
-  const d = new Date(ms);
+  const d = new Date(Math.round(ms));
   return (
     `${d.getUTCFullYear()}-${pad2(d.getUTCMonth() + 1)}-${pad2(d.getUTCDate())} ` +
     `${pad2(d.getUTCHours())}:${pad2(d.getUTCMinutes())}:${pad2(d.getUTCSeconds())} UTC`

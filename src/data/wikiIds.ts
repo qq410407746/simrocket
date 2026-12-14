@@ -14,6 +14,7 @@ export const WIKI_ARTICLE_IDS = [
   'voyager-grand-tour',
   'multi-revolution-lambert',
   'deep-space-maneuvers',
+  'flight-time', 'lifting-entry', 'transfer-orbit', 'station-approach',
 ] as const;
 
 export type WikiArticleId = (typeof WIKI_ARTICLE_IDS)[number];

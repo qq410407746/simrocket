@@ -488,4 +488,8 @@ rocketLayout.test.ts 检查四片尾翼、四个内倾头锥与芯级相切、�
 
 ## 2026-12-14 同步转移轨道与联盟号 MS-25
 
-geoFlight.test.ts 从发射台分别飞完 GTO 与 GEO。missions.test.ts 检查跳过停泊轨道、错误圆轨道、未确认精度与保持计时。analysis.test.ts 核对飞船质量和两种联盟构型的质量差。missionFlights.test.ts 用载人轨道任务标准检查 MS-25 起飞、入轨和返回，游戏内该任务仍使用原型号。浏览器回归运行 `npm run test:e2e -- --trace off --grep '独立 GTO|联盟号 MS-25|知识库：十一个|all nine mission|任务菜单：默认'`。浏览器仅验证 GTO 入口和点火，完整飞行由单元测试覆盖。
+geoFlight.test.ts 从发射台分别飞完 GTO 与 GEO。missions.test.ts 检查跳过停泊轨道、错误圆轨道、未确认精度与保持计时。analysis.test.ts 核对飞船质量和两种联盟构型的质量差。missionFlights.test.ts 用载人轨道任务标准检查 MS-25 起飞、入轨和返回，游戏内该任务仍使用原型号。浏览器回归运行 `npm run test:e2e -- --trace off --grep '独立 GTO|联盟号 MS-25|知识库：十五|all nine mission|任务菜单：默认'`。浏览器仅验证 GTO 入口和点火，完整飞行由单元测试覆盖。
+
+## 2026-12-14 飞行时间表与飞行课堂
+
+timeline.test.ts 检查闰日、历元边界、轨道初态与预报排序过滤。schedule.spec.ts 检查 UTC 跨日、设置保存与重置、训练站最近点、已保存节点和点火建议。wiki.spec.ts 覆盖全部 15 篇、双语与配平实验。missionFlights.test.ts 的返回任务分别验证配平和逆行的过载范围。浏览器命令为 `npm run test:e2e -- --trace off --grep '出发时间跨菜单|知识库配平|知识库：十五|任务菜单：默认|暂停时规划|空间站交会练习|all nine mission'`。

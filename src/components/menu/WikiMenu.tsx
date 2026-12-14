@@ -1,3 +1,4 @@
+import { TrimLab } from './TrimLab';
 import { useMemo, useState } from 'react';
 import { CELESTIAL_BODIES, type BodyId, circularOrbitAt, findBody } from '@/data/celestialBodies';
 import { VEHICLE_CATALOG } from '@/data/vehicles';
@@ -17,7 +18,7 @@ import { formatMass, formatNumber } from '@/utils/format';
 
 const pick = (text: Bilingual, language: Language): string => (language === 'en' ? text[1] : text[0]);
 
-const CATEGORIES: readonly WikiCategory[] = ['theory', 'bodies', 'showcase'];
+const CATEGORIES: readonly WikiCategory[] = ['practice', 'theory', 'bodies', 'showcase'];
 
 /** 知识库目录：按"原理 / 天体"分组。 */
 export function WikiIndex() {
@@ -261,6 +262,7 @@ const WIDGETS: Record<WikiWidget, () => React.JSX.Element | null> = {
   'vehicle-deltav': VehicleDeltaVTable,
   'orbit-calculator': OrbitCalculator,
   'voyager-tour': VoyagerTour,
+  'trim-lab': TrimLab,
 };
 
 function Block({ block, language }: { block: WikiBlock; language: Language }) {

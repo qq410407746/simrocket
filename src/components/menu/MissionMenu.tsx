@@ -1,3 +1,4 @@
+import { EpochPicker } from './EpochPicker';
 import { getLaunchSiteOrDefault } from '@/data/launchSites';
 import { MISSION_CATALOG, findMission } from '@/data/missions';
 import { getVehicleOrDefault } from '@/data/vehicles';
@@ -189,6 +190,7 @@ export function MissionBriefing() {
         <p className="mt-1 text-[10px] text-ink-faint">{t('飞行中点击屏幕上方的任务名可以再次查看这些步骤。', 'During flight, click the mission title at the top of the screen to review these steps.')}</p>
       </section>
 
+      <EpochPicker site={site} />
       <LaunchNote mission={definition} />
 
       <div className="mt-auto flex flex-col gap-1.5 pt-1">

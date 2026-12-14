@@ -1,7 +1,8 @@
+import { burnDuration } from '@/game/telemetry/timeline';
 import { NodeEditor } from './NodeEditor';
 import { TRAINING_NODE } from '@/data/rendezvous';
 import { useRef, useState } from 'react';
-import { EARTH, RAD2DEG, STANDARD_GRAVITY } from '@/game/physics/constants';
+import { EARTH, RAD2DEG } from '@/game/physics/constants';
 import { length } from '@/game/physics/math/vec3';
 import { elementsFromState } from '@/game/physics/orbital/elements';
 import { planManeuver, type ManeuverNode } from '@/game/physics/orbital/advanced';
@@ -22,7 +23,7 @@ export function ManeuverPanel() {
   const plan = snap.maneuver;
   const propulsion = simRuntime.config ? activePropulsion(simRuntime.config.vehicle, snap.vehicle) : null;
   const budget = plan ? length(plan.deltaVelocity) : 0;
-  const duration = propulsion ? snap.vehicle.mass * (1 - Math.exp(-budget / (STANDARD_GRAVITY * propulsion.engine.ispVacuum))) / (propulsion.engine.thrustVacuum * propulsion.engineCount / (STANDARD_GRAVITY * propulsion.engine.ispVacuum)) : 0;
+  const duration = propulsion ? burnDuration(snap.vehicle.mass, budget, propulsion) : 0;
   const predicted = plan ? elementsFromState(plan.after.position, plan.after.velocity) : null;
   const commit = (node: ManeuverNode | null) => {
     if (!node || !planManeuver(snap.vehicle.body.position, snap.vehicle.body.velocity, snap.simTime, node)) { setNotice(t('节点无效：请使用未来时刻、有限增量（合计不超过30000 m/s），并选择地面以上的位置。', 'Invalid node: use a future time and a finite Δv (30,000 m/s total at most), at a point above the ground.')); return; }

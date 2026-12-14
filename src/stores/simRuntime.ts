@@ -42,8 +42,8 @@ import { EVENT_LOG_LIMIT, INITIAL_SIM_STATE, useSimStore } from './simStore';
 /** UI 遥测刷新间隔 [ms]。 */
 const TELEMETRY_INTERVAL_MS = 100;
 
-export function createSimulationConfig(vehicle: VehicleDefinition, site: LaunchSite, start: StartMode = 'pad', training = false): SimulationConfig {
-  const config = createFlightConfig(vehicle, launchSiteGeodetic(site), start);
+export function createSimulationConfig(vehicle: VehicleDefinition, site: LaunchSite, start: StartMode = 'pad', training = false, epoch?: number | null): SimulationConfig {
+  const config = createFlightConfig(vehicle, launchSiteGeodetic(site), start, epoch);
   return training && config.initialState ? { ...config, target: trainingStation(config.initialState) } : config;
 }
 

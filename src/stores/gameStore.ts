@@ -1,3 +1,4 @@
+import { validEpoch } from '@/game/simulation/startConditions';
 /**
  * 游戏级状态：当前界面、玩家选择、设置。持久化到 LocalStorage（本地存档的第一步）。
  */
@@ -41,8 +42,10 @@ interface GameState {
   wikiArticleId: WikiArticleId;
   /** 当前飞行所属的任务；自由飞行时为 null。 */
   missionId: string | null;
-  /** 每次开始任务时加一：即使火箭、发射场都没变，也要从头开始一次新的飞行。 */
+  /** 每次开始飞行时加一：即使火箭、发射场都没变，也要从头开始一次新的飞行。 */
   launchSerial: number;
+  customEpoch: number | null;
+  setEpoch: (epoch: number | null) => void;
   selectVehicle: (id: string) => void;
   selectSite: (id: string) => void;
   /** 以当前选择的火箭与发射场进入自由飞行。 */
@@ -75,6 +78,8 @@ export const useGameStore = create<GameState>()(
       wikiArticleId: DEFAULT_WIKI_ARTICLE,
       missionId: null,
       launchSerial: 0,
+      customEpoch: null,
+      setEpoch: epoch => set({ customEpoch: validEpoch(epoch) ? epoch : null }),
       selectVehicle: (id) => {
         if (findVehicle(id)) set({ vehicleId: id });
       },
@@ -82,9 +87,10 @@ export const useGameStore = create<GameState>()(
         if (findLaunchSite(id)) set({ siteId: id });
       },
       rendezvousTraining: false,
-      enterFlight: (training = false) => set({
+      enterFlight: (training = false) => set(state => ({
+        launchSerial: state.launchSerial + 1,
         screen: 'flight', cameraMode: training ? 'map' : 'chase', missionId: null, rendezvousTraining: training,
-      }),
+      })),
       startMission: (id) => {
         const mission = findMission(id);
         if (!mission || !findVehicle(mission.vehicleId) || !findLaunchSite(mission.siteId)) return;
@@ -120,6 +126,7 @@ export const useGameStore = create<GameState>()(
       version: 1,
       // 只持久化玩家选择与设置；每次打开都从主菜单开始。
       partialize: (state) => ({
+        customEpoch: state.customEpoch,
         vehicleId: state.vehicleId,
         siteId: state.siteId,
         quality: state.quality,
@@ -133,6 +140,7 @@ export const useGameStore = create<GameState>()(
         const saved = (persisted ?? {}) as Partial<GameState>;
         return {
           ...current,
+          customEpoch: validEpoch(saved.customEpoch) ? saved.customEpoch : null,
           language: isLanguage(saved.language) ? saved.language : current.language,
           vehicleId: saved.vehicleId && findVehicle(saved.vehicleId) ? saved.vehicleId : current.vehicleId,
           siteId: saved.siteId && findLaunchSite(saved.siteId) ? saved.siteId : current.siteId,

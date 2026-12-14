@@ -20,7 +20,7 @@ import type { WikiArticleId } from './wikiIds';
 /** 一段双语文字：[中文, English]。 */
 export type Bilingual = readonly [zh: string, en: string];
 
-export type WikiWidget = 'rocket-equation' | 'vehicle-deltav' | 'orbit-calculator' | 'voyager-tour';
+export type WikiWidget = 'trim-lab' | 'rocket-equation' | 'vehicle-deltav' | 'orbit-calculator' | 'voyager-tour';
 
 export type WikiBlock =
   | { readonly kind: 'p'; readonly text: Bilingual }
@@ -40,7 +40,7 @@ export interface WikiSection {
 export type { WikiArticleId } from './wikiIds';
 export { DEFAULT_WIKI_ARTICLE, isWikiArticleId } from './wikiIds';
 
-export type WikiCategory = 'theory' | 'bodies' | 'showcase';
+export type WikiCategory = 'practice' | 'theory' | 'bodies' | 'showcase';
 
 export interface WikiArticle {
   readonly id: WikiArticleId;
@@ -707,6 +707,58 @@ export const WIKI_ARTICLES: readonly WikiArticle[] = [
   VOYAGER_GRAND_TOUR,
   MULTI_REV_LAMBERT,
   DEEP_SPACE_MANEUVERS,
+  {
+    id: 'flight-time', category: 'practice',
+    title: ['从时钟读懂发射时刻', 'Reading the flight clocks'],
+    summary: ['同一时刻，为什么一个发射场是白天，另一个是夜晚？', 'Why can two launch sites see day and night at the same instant?'],
+    sections: [
+      { heading: ['三个时钟，各自从哪里开始？', 'Three clocks, three origins'], blocks: [
+        { kind: 'table', head: [['读数','Clock'], ['含义','Meaning']], rows: [
+          ['UTC', ['统一的日期与时刻，跨天时日期也会改变。','A common date and time across sites. The date changes at midnight.']],
+          ['MET', ['从离开发射台开始。点火前在地面等待不计入。','Elapsed time since liftoff, excluding waits on the pad.']],
+          [['模拟历时','Sim elapsed'], ['从进入飞行开始。自定义节点的时刻使用这条时间轴。','Starts on entering flight. Custom node times use this clock.']],
+        ] },
+        { kind: 'formula', expr: 'LMST ≈ UTC + λ / (15°/h)', where: ['这里指地方平太阳时。东经为正，每向东 15°，当地平太阳时早一小时进入正午。民用时区可能不同。','Local mean solar time uses east-positive longitude. Every 15° east brings noon an hour earlier. Civil time zones may differ.'] },
+        { kind: 'game', text: ['在出发时间里固定同一个 UTC，分别从拜科努尔和卡纳维拉尔角观察太阳。恢复默认后，各场都按当地平太阳时上午九点半开始。','Set one UTC instant and compare the Sun at Baikonur and Cape Canaveral. Reset to start at 09:30 local mean solar time at each site.'] },
+      ] },
+    ], related: ['earth', 'orbital-elements'], sources: ['Orbital Frontier: ephemeris/time.ts, simulation/startConditions.ts'],
+  },
+  {
+    id: 'lifting-entry', category: 'practice',
+    title: ['返回舱怎样用升力减轻过载？', 'How lift can reduce reentry loads'],
+    summary: ['拖动质心，旋转升力方向，对比配平与弹道再入。','Move the center of mass and rotate lift to compare entry modes.'],
+    sections: [
+      { heading: ['没有机翼，也能产生升力', 'Lift without wings'], blocks: [
+        { kind: 'p', text: ['当质心偏离对称轴，气动力的作用线需要穿过偏置的质心才能配平。防热大底因此斜对来流，合力除阻力外还有垂直于来流的分量。升力向上时能减缓下降，让减速分散到更长的时间里，峰值过载通常会降低。','With an offset center of mass, the aerodynamic force must pass through that displaced point for trim. The tilted shield generates a force perpendicular to the flow as well as drag. Lift up can slow the descent and spread deceleration over more time, reducing peak load.'] },
+        { kind: 'widget', widget: 'trim-lab' },
+        { kind: 'formula', expr: 'Lᵤₚ = L cos σ', where: ['σ 为倾侧角。转到 90° 时升力偏向侧面，转到 180° 时升力向下。改变方向也会改变航程和落点。','Bank σ rotates lift sideways at 90° and downward at 180°. It changes range and landing location.'] },
+      ] },
+      { heading: ['自己飞两遍', 'Fly it twice'], blocks: [
+        { kind: 'game', text: ['在载人飞船返回任务中，用相同的离轨方式分离出返回舱。第一遍按 T 保持逆行，第二遍按 Y 保持配平并让倾侧角为零。用 Q / E 可以滚转。比较两次记录的最大过载和航程。','In Crew Return repeat the same deorbit and separate the capsule. Fly retrograde with T, then repeat with Y at zero bank. Q / E adjust bank. Compare peak load and downrange in the flight log.'] },
+        { kind: 'p', text: ['实验用牛顿流球冠模型估算高超声速配平。实际飞行用轴向力与法向力系数计算气动力，姿态控制保持迎角。这里没有自动落点制导，也不能只凭升阻比推算最大过载。','The lab estimates hypersonic trim using a Newtonian spherical cap. Flight uses axial and normal force coefficients and attitude hold. No automatic landing guidance is modeled. Lift-to-drag ratio alone does not predict peak g.'] },
+      ] },
+    ], related: ['physics-basics', 'earth'], sources: ['NASA NESC (2022), NTRS 20220013375, p. 117', 'Orbital Frontier: aerodynamics/trim.ts, drag.ts'],
+  },
+  {
+    id: 'transfer-orbit', category: 'practice',
+    title: ['从转移轨道到静止轨道', 'From GTO to GEO'],
+    summary: ['远地点到了同步高度，为什么卫星还会落回来？','Why does a satellite descend from synchronous altitude?'],
+    sections: [{ heading: ['先抬高远地点，再抬高近地点', 'Raise apoapsis, then periapsis'], blocks: [
+      { kind: 'p', text: [`从 ${km(PARKING_ORBIT_ALTITUDE)} km 圆轨道顺行加速约 ${n(geoTransfer.departure)} m/s，理想转移需要滑行 ${n(geoTransfer.coastTime / 3600, 2)} 小时到远地点。此处速度只有 ${kms(gtoApogeeSpeed)} km/s，低于当地圆轨道速度 ${kms(geoSpeed)} km/s，因此还会下降。`,`From a ${km(PARKING_ORBIT_ALTITUDE)} km circular orbit, add about ${n(geoTransfer.departure)} m/s prograde and coast ${n(geoTransfer.coastTime / 3600, 2)} hours to apoapsis. Speed there is ${kms(gtoApogeeSpeed)} km/s, below the circular speed of ${kms(geoSpeed)} km/s, so the orbit descends again.`] },
+      { kind: 'p', text: ['若要在赤道上空保持相同经度，还要圆化并消除倾角。在赤道交点合并两次速度变化，往往比先圆化再单独转动轨道面更省推进剂。','Staying over one equatorial longitude requires circularization and inclination removal. Combining the changes at an equator crossing often saves propellant over separate burns.'] },
+      { kind: 'game', text: [`独立 GTO 任务在转移轨道结束。游戏按地球平均半径计算同步高度约 ${km(SYNCHRONOUS_RADIUS - EARTH.RADIUS)} km，按赤道半径则约 ${km(geoAltitude)} km。两者距地心相同。试调节点时注意时间表只列已保存的计划。`,`The GTO mission ends on the transfer ellipse. Synchronous altitude is about ${km(SYNCHRONOUS_RADIUS - EARTH.RADIUS)} km above the mean radius or ${km(geoAltitude)} km above the equatorial radius. Both describe the same distance from Earth’s center. Only saved nodes appear on the schedule.`] },
+    ] }], related: ['orbital-elements','flight-time'], sources: ['Orbital Frontier: orbital/advanced.ts, orbital/planning.ts'],
+  },
+  {
+    id: 'station-approach', category: 'practice',
+    title: ['追上空间站之后', 'Catching a station'],
+    summary: ['距离最近时，为什么还会擦肩而过？','Why can you fly past at closest approach?'],
+    sections: [{ heading: ['距离变化率与相对速度', 'Range rate and relative speed'], blocks: [
+      { kind: 'formula', expr: 'd|Δr|/dt = Δr · Δv / |Δr|', where: ['两船不重合时，距离变化率只测量相对速度沿连线的分量。负值表示接近，正值表示远离。','For nonzero separation, range rate measures only relative motion along the line of sight. Negative means closing, positive means opening.'] },
+      { kind: 'p', text: ['想象两辆车在十字路口交错而过。即使最近时距离变化率为零，横向相对速度仍能很大。交会还需要让速度的大小和方向都接近。','Think of two cars passing at a junction. At minimum separation range rate may vanish even with a large sideways speed. Rendezvous requires matching velocity as well as position.'] },
+      { kind: 'game', text: ['打开空间站交会练习，暂停后选择交会草案。微调顺行增量，比较两条曲线的最低点和速度差。时间表给出当前滑行预报窗口的最近时刻。训练站只供接近练习，不能对接。','Pause station practice and select the transfer preset. Vary prograde velocity and compare minima and speed differences. The schedule shows closest approach in the current coast window. Docking is not implemented.'] },
+    ] }], related: ['transfer-orbit','orbital-elements'], sources: ['Orbital Frontier: orbital/rendezvous.ts, telemetry/rendezvous.ts'],
+  },
 ];
 
 
@@ -714,6 +766,7 @@ export const findWikiArticle = (id: string): WikiArticle | undefined => WIKI_ART
 
 
 export const WIKI_CATEGORY_LABEL: Record<WikiCategory, Bilingual> = {
+  practice: ['飞行课堂', 'Flight lessons'],
   theory: ['原理', 'Principles'],
   bodies: ['天体', 'Celestial bodies'],
   showcase: ['轨道之星', 'Orbit showcase'],

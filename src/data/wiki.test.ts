@@ -41,6 +41,7 @@ describe('知识库条目', () => {
       'voyager-grand-tour',
       'multi-revolution-lambert',
       'deep-space-maneuvers',
+      'flight-time', 'lifting-entry', 'transfer-orbit', 'station-approach',
     ]);
     expect(WIKI_ARTICLES.filter((a) => a.category === 'showcase')).toHaveLength(4);
     // 独立的 id 列表（游戏状态用）与条目一一对应

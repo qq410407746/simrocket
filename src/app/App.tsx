@@ -49,6 +49,7 @@ export function App() {
   const training = useGameStore((s) => s.rendezvousTraining);
   const startMode = useGameStore((s) => s.startMode);
   const missionId = useGameStore((s) => s.missionId);
+  const epoch = useGameStore(s => s.customEpoch);
   const launchSerial = useGameStore((s) => s.launchSerial);
   const webgl = useMemo(detectWebGL2, []);
 
@@ -64,12 +65,12 @@ export function App() {
   // 玩家选择的火箭、发射场或出发点变化、或开始一个任务时，以新配置重新开始模拟。
   // launchSerial 只用来触发重新开始：同一个任务再飞一次时其余依赖都没有变。
   useEffect(() => {
-    simRuntime.start(createSimulationConfig(vehicle, getLaunchSiteOrDefault(siteId), startMode, training), {
+    simRuntime.start(createSimulationConfig(vehicle, getLaunchSiteOrDefault(siteId), startMode, training, epoch), {
       siteId,
       start: startMode,
       mission: findMission(missionId) ?? null,
     });
-  }, [vehicle, siteId, startMode, training, missionId, launchSerial]);
+  }, [vehicle, siteId, startMode, training, missionId, launchSerial, epoch]);
 
   useEffect(() => () => simRuntime.stop(), []);
 

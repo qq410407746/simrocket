@@ -1,3 +1,4 @@
+import { FlightTimeline } from './FlightTimeline';
 import { Movable } from './PanelLayout';
 import { useI18n } from '@/i18n';
 import { useSimStore } from '@/stores/simStore';
@@ -24,12 +25,18 @@ export function FlightHud() {
   useFlightControls();
   const { t } = useI18n();
   const training = useSimStore(s => !!s.rendezvous);
+  const [schedule, setSchedule] = useState(false);
   const [hideBall, setHideBall] = useState(() => useGameStore.getState().rendezvousTraining);
   const map = useGameStore((s) => s.cameraMode === 'map');
   return (
     <div className="relative flex h-full flex-col gap-3 p-3" data-testid="flight-hud">
-      <TopBar />
-      <div data-panel-area className="flex min-h-0 flex-1 items-stretch justify-between gap-3">
+      <TopBar schedule={schedule} toggleSchedule={() => setSchedule(!schedule)} />
+      <div data-panel-area className="relative flex min-h-0 flex-1 items-stretch justify-between gap-3">
+        {schedule && <div className="pointer-events-none absolute inset-x-0 top-0 z-[9] flex justify-center">
+          <Movable id="schedule" title={t('飞行时间表', 'Flight schedule')}>
+            <FlightTimeline close={() => setSchedule(false)} />
+          </Movable>
+        </div>}
         <div className="scroll-thin pointer-events-auto max-h-full self-start overflow-y-auto rounded-lg">
           {map && <Movable id="orbit" title={t('轨道地图', 'Orbit map')}><MapOverlay /></Movable>}
           <Movable id="telemetry" title={t('遥测', 'Telemetry')}><TelemetryPanel /></Movable>

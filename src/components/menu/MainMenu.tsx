@@ -1,3 +1,4 @@
+import { EpochPicker } from './EpochPicker';
 import { Component, type ReactNode, lazy, Suspense, useMemo } from 'react';
 import { LAUNCH_SITES, getLaunchSiteOrDefault } from '@/data/launchSites';
 import { VEHICLE_CATALOG, getVehicleOrDefault } from '@/data/vehicles';
@@ -46,7 +47,7 @@ const TABS: readonly { readonly tab: MenuTab; readonly label: readonly [string, 
   { tab: 'sandbox', label: ['自由飞行', 'Free flight'], hint: ['自己选择火箭、发射场与出发点，没有目标与评分', 'Choose your vehicle, launch site and starting point. No objectives or scoring.'] },
   { tab: 'logbook', label: ['飞行记录', 'Logbook'], hint: ['最近的飞行与成绩', 'Recent flights and results'] },
   { tab: 'windows', label: ['发射窗口', 'Launch windows'], hint: ['计算飞往水星、金星、火星、木星、土星等行星的最佳发射日期、所需 Δv 与到达时间', 'Find the best launch dates, Δv and arrival times for trips to Mercury, Venus, Mars, Jupiter, Saturn and beyond'] },
-  { tab: 'wiki', label: ['知识库', 'Wiki'], hint: ['火箭方程、轨道力学、宇宙速度，以及地球、月球、火星', 'Rocket equation, orbital mechanics, cosmic velocities, and Earth, the Moon and Mars'] },
+  { tab: 'wiki', label: ['知识库', 'Wiki'], hint: ['飞行课堂、配平实验、轨道力学、行星与深空飞行', 'Flight lessons, lift lab, orbital mechanics, planets and deep space'] },
 ];
 
 function VehicleCard({ vehicle, selected, onSelect }: { vehicle: VehicleDefinition; selected: boolean; onSelect: () => void }) {
@@ -182,6 +183,7 @@ function SandboxSetup() {
         </div>
       </section>
 
+      <EpochPicker site={site} />
       {effectiveStart === 'orbit' && (
         <button type="button" onClick={() => enterFlight(true)} data-testid="enter-rendezvous"
           className="rounded-md border border-emerald-300/50 bg-emerald-300/5 px-3 py-2 text-left hover:bg-emerald-300/15">
