@@ -1,7 +1,6 @@
 /**
  * 游戏级状态：当前界面、玩家选择、设置。持久化到 LocalStorage（本地存档的第一步）。
  */
-import { hasVehicle } from './designStore';
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { DEFAULT_LAUNCH_SITE_ID, findLaunchSite } from '@/data/launchSites';
@@ -21,10 +20,10 @@ export type StartMode = 'pad' | 'orbit';
 
 export type GraphicsQuality = 'low' | 'medium' | 'high';
 
-/** 主菜单的页签：任务、自由飞行（沙盒）、火箭设计、飞行记录、发射窗口、知识库。 */
-export type MenuTab = 'missions' | 'sandbox' | 'logbook' | 'design' | 'windows' | 'wiki';
+/** 主菜单的页签：任务、自由飞行（沙盒）、飞行记录、发射窗口、知识库。 */
+export type MenuTab = 'missions' | 'sandbox' | 'logbook' | 'windows' | 'wiki';
 
-const MENU_TABS: readonly MenuTab[] = ['missions', 'sandbox', 'logbook', 'design', 'windows', 'wiki'];
+const MENU_TABS: readonly MenuTab[] = ['missions', 'sandbox', 'logbook', 'windows', 'wiki'];
 const isMenuTab = (value: unknown): value is MenuTab => MENU_TABS.includes(value as MenuTab);
 
 interface GameState {
@@ -77,7 +76,7 @@ export const useGameStore = create<GameState>()(
       missionId: null,
       launchSerial: 0,
       selectVehicle: (id) => {
-        if (hasVehicle(id)) set({ vehicleId: id });
+        if (findVehicle(id)) set({ vehicleId: id });
       },
       selectSite: (id) => {
         if (findLaunchSite(id)) set({ siteId: id });
@@ -135,7 +134,7 @@ export const useGameStore = create<GameState>()(
         return {
           ...current,
           language: isLanguage(saved.language) ? saved.language : current.language,
-          vehicleId: saved.vehicleId && hasVehicle(saved.vehicleId) ? saved.vehicleId : current.vehicleId,
+          vehicleId: saved.vehicleId && findVehicle(saved.vehicleId) ? saved.vehicleId : current.vehicleId,
           siteId: saved.siteId && findLaunchSite(saved.siteId) ? saved.siteId : current.siteId,
           quality:
             saved.quality === 'low' || saved.quality === 'medium' || saved.quality === 'high'

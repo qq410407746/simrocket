@@ -2,7 +2,7 @@
 
 [简体中文](../../ARCHITECTURE.md)
 
-> Stage 7 in progress (2026-11-17): group 1 (rocket design and saves) has been accepted; 824 unit tests and 11 related browser tests pass. See the [group 1 report](./stage-7-group-1-report.md) and the [implementation plan](./stage-7-plan.md).
+> 2026-12-14: Flight panels can be moved and locked. Custom manoeuvres preview live. The rocket designer has been removed. Earlier reports are historical.
 
 This document describes the actual current architecture of Orbital Frontier, and the extension points it reserves for later stages.
 
@@ -49,7 +49,7 @@ This document describes the actual current architecture of Orbital Frontier, and
 ├──────────────────────────────────────────────────────────────────────┤
 │ Content data     src/data (rocket catalogue, launch sites, surface   │
 │                  materials, mission catalogue)                       │
-│ Data storage     LocalStorage (settings/progress/blueprints) +       │
+│ Data storage     LocalStorage (settings/progress/panels) +       │
 │                  IndexedDB (telemetry)                               │
 └──────────────────────────────────────────────────────────────────────┘
 ```
@@ -403,12 +403,12 @@ looks uniform. The camera is always constrained to be above the ground.
 
 When a node is created or modified, the map automatically re-frames to fit the current orbit and the manoeuvre preview; afterwards you can still drag and zoom manually.
 
-## Stage 7: blueprints and the telemetry archive
+## Stage 7: panels and telemetry archive
 
-- `data/designParts.ts` provides the catalogue modules; `game/vehicles/design.ts` validates blueprints with pure functions and compiles a complete VehicleDefinition. A blueprint stores identifiers only, and physics values are not injected from user JSON; structuredClone preserves the Infinity in the capsule's structural limits, and physics definitions are not copied through JSON.
-- `stores/designStore.ts` saves 20 blueprints and strictly parses backups; `useVehicleDefinition` is used uniformly by App, SceneRoot and the HUD. The mission entry still looks up the built-in catalogue. Editing an unsaved blueprint does not change the simulation.
+PanelLayout stores positions per view. NodeEditor previews manoeuvres in simStore.preview without sending drafts to the Worker.
+
 - `game/storage/flightArchive.ts` defines/validates sample archives and linear interpolation; it depends on no browser, React or engine.
 - `storage/flightArchiveDb.ts` uses the `telemetry` object store of the IndexedDB database `orbital-frontier/flights`; writing, cleaning and reading are serialised, and on saving it is trimmed by the IDs of the 50 log entries. Success is reported only after the transaction completes; open timeouts, quota and corrupted contents report clear errors.
-- `simRuntime.logFlight` saves a copy of the curves at the existing log-writing point; `ArchiveViewer` reads the archive only, reviews on an independent time axis, and writes no state back to the Worker. The log keeps the name of the custom rocket at that time, so deleting a blueprint does not erase the historical name.
+- `simRuntime.logFlight` saves a copy of the curves at the existing log-writing point; `ArchiveViewer` reads the archive only, reviews on an independent time axis, and writes no state back to the Worker.
 
 Every new flight releases the old SimulationClient and creates an independent client, and queued messages from the old Worker are discarded by a disposed guard; this prevents old snapshots, errors or end events from entering the new flightId. Switching the model and relaunching re-initialise the Worker; normal physics steps in flight are not affected by this change.

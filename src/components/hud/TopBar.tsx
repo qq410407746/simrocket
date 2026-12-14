@@ -1,3 +1,4 @@
+import { LayoutControls } from './PanelLayout';
 import { julianDateAt } from '@/game/physics/ephemeris/time';
 import type { Telemetry } from '@/game/telemetry/telemetry';
 import { useI18n } from '@/i18n';
@@ -54,7 +55,7 @@ export function TopBar() {
   const missionTime = telemetry?.missionTime ?? null;
 
   return (
-    <header className="panel-frame pointer-events-auto flex h-12 items-center justify-between gap-4 rounded-lg px-4 backdrop-blur-md" data-testid="top-bar">
+    <header className="relative z-20 panel-frame pointer-events-auto flex h-12 items-center justify-between gap-4 rounded-lg px-4 backdrop-blur-md" data-testid="top-bar">
       <div className="flex items-center gap-4">
         <div className="flex items-baseline gap-2">
           <span className="text-[13px] font-bold tracking-[0.22em] text-ink">ORBITAL FRONTIER</span>
@@ -95,6 +96,7 @@ export function TopBar() {
             {t('物理：', 'Physics: ')}{execution === 'worker' ? 'Web Worker' : execution === 'main-thread' ? t('主线程（降级）', 'Main thread (fallback)') : '—'}
           </span>
         </div>
+        <LayoutControls />
         <HudButton onClick={() => simRuntime.restart()} title={t('回到发射台，重新开始本次飞行', 'Return to the launch pad and restart this flight')} testId="restart-button">
           {t('重新发射', 'Relaunch')}
         </HudButton>

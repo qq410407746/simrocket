@@ -44,7 +44,11 @@ test('空间站交会练习对比滑行与变轨，重开和返回自由飞行�
   const original = await curve.getAttribute('points');
   await button('maneuver-editor').locator('summary').click();
   await page.getByLabel('顺行增量', { exact: true }).fill('30');
+  await expect(button('live-preview')).toBeVisible();
+  await expect(curve).not.toHaveAttribute('points', original!);
+  await expect(button('maneuver-status')).toContainText('顺行 58');
   await page.getByRole('button', { name: '更新所选节点' }).click();
+  await expect(button('maneuver-status')).toContainText('顺行 30.0');
   await expect(curve).not.toHaveAttribute('points', original!);
   await expect(curve).not.toHaveAttribute('points', /NaN|Infinity/);
   await click('clear-maneuver');

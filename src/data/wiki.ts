@@ -230,7 +230,7 @@ const ROCKET_EQUATION: WikiArticle = {
       heading: ['游戏中火箭的理想 Δv', 'Ideal Δv of the game’s rockets'],
       blocks: [
         { kind: 'widget', widget: 'vehicle-deltav' },
-        { kind: 'game', text: ['菜单和设计室里的"理想 Δv"就是逐级用火箭方程、按真空比冲算出的总和，没有扣除重力、气动和转向损失；实际飞到轨道要比它少得多。飞行中 HUD 的剩余 Δv 也是同样算法。', 'The “ideal Δv” in the menu and workshop is the stage-by-stage rocket-equation sum using vacuum Isp, with no gravity, drag or steering losses; the speed actually reached in orbit is far lower. The remaining Δv on the flight HUD uses the same method.'] },
+        { kind: 'game', text: ['菜单里的"理想 Δv"就是逐级用火箭方程、按真空比冲算出的总和，没有扣除重力、气动和转向损失；实际飞到轨道要比它少得多。飞行中 HUD 的剩余 Δv 也是同样算法。', 'The “ideal Δv” in the menu is the stage-by-stage rocket-equation sum using vacuum Isp, with no gravity, drag or steering losses; the speed actually reached in orbit is far lower. The remaining Δv on the flight HUD uses the same method.'] },
       ],
     },
   ],

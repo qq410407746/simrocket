@@ -2,11 +2,11 @@
 
 [简体中文](../../TASKS.md)
 
-> Stage 7 in progress (2026-11-17): group 1 (rocket design and saves) has been accepted; 824 unit tests and 11 related browser tests pass. See the [group 1 report](./stage-7-group-1-report.md) and the [implementation plan](./stage-7-plan.md).
+> 2026-12-14: Flight panels can be moved and locked. Custom manoeuvres preview live. The rocket designer has been removed. Earlier reports are historical.
 
 ## Current stage
 
-**Stage 7 in progress: rocket design and saves first.**
+**Stage 7: movable flight panels and live manoeuvre previews implemented.**
 
 ## Done (stage 5)
 
@@ -193,7 +193,7 @@ Project setup, physics core skeleton, simulator and Worker, basic 3D scene, main
 - [ ] Mid-flight physics save and 3D replay
 - [ ] The navball has no target marker for trimmed re-entry and no launch-azimuth marker
 
-## Stage 7 group 1: rocket design and saves
+## Stage 7 group 1 history (designer removed, archives retained)
 
 - [x] Pure blueprint validation, module combination, conservative structural limits and per-stage performance
 - [x] Design interface, reordering/adding/removing, blueprint saving and import/export, free test flight

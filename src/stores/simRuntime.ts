@@ -125,6 +125,7 @@ class SimRuntime {
   }
 
   setManeuver(node: ManeuverNode | null): void {
+    useSimStore.setState({ preview: null });
     this.client?.send({ type: 'setManeuver', node });
   }
   pulseBurn(duration: number): void { this.client?.send({ type: 'pulseBurn', duration }); }
@@ -210,6 +211,7 @@ class SimRuntime {
     useSimStore.setState({
       status: 'running',
       telemetry,
+      preview: previous.preview && previous.preview.node.time > snapshot.simTime && snapshot.vehicle.phase === 'flight' && !snapshot.vehicle.throttle ? previous.preview : null,
       rendezvous: rendezvousTelemetry(snapshot),
       paused: snapshot.paused,
       timeWarp: snapshot.timeWarp,

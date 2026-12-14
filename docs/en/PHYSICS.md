@@ -2,7 +2,7 @@
 
 [简体中文](../../PHYSICS.md)
 
-> Stage 7 in progress (2026-11-17): group 1 (rocket design and saves) has been accepted; 824 unit tests and 11 related browser tests pass. See the [group 1 report](./stage-7-group-1-report.md) and the [implementation plan](./stage-7-plan.md).
+> 2026-12-14: Flight panels can be moved and locked. Custom manoeuvres preview live. The rocket designer has been removed. Earlier reports are historical.
 
 This document records the physics models that are **already implemented** in Orbital Frontier: formulas, parameters, sources, range of validity and accuracy limits,
 and explicitly lists what is not implemented yet. The document is kept consistent with the code; code locations are relative to `src/game/physics/`.
@@ -936,13 +936,13 @@ Deployment reuses the mass, centre-of-mass and linear-momentum handling of upper
 
 Fine ignition offers two manual pulses of 0.1 s and 0.02 s. Only one full-thrust command is sent, and Simulation cuts off automatically after an integer number of physics steps; it consumes real propellant and applies no instantaneous velocity. The pulse time does not advance while paused. Manual throttle and staging can cancel a pulse. The existing engine model without start-up transient is still used, and it is not claimed that real engines can start so quickly.
 
-## 26. Module design and telemetry review (stage 7 group 1)
+## 26. Manoeuvre previews and telemetry review
 
-A blueprint references existing complete propulsion stages and payloads; the dry mass of every module already includes the engine, tank and interstage structure. Recombination does not change thrust, specific impulse, dimensions or material parameters. Structural limits take the minimum over the source modules, which is a conservative game approximation, not a stress analysis of the connectors. The interface diameters of adjacent modules must agree, or the two must already stack that way in the prototype rockets (real interstages); parallel boosters can be attached only below the original core stage. The payload keeps its original mounting interface; no zero-mass adapter is conjured out of nothing.
+The editor uses planManeuver to predict orbital elements after an instantaneous velocity change. Drafts do not consume propellant or change flight state.
 
 Lift-off mass is the sum of all wet masses; the lift-off thrust-to-weight ratio is the total sea-level thrust divided by the product of lift-off mass and standard gravity. The ideal staged velocity budget reuses Δv=g₀Isp ln(m₀/m₁) with the mass jettisoned at staging taken into account; actual gravity/aerodynamic losses are not deducted. Module parameters come from the real rockets of section 27 (including the quantities there marked as estimates).
 
-The telemetry archive contains only finite samples and events. Review interpolates linearly between neighbouring points, with the boundaries clamped; it does not re-solve the equations of motion, does not restore the internal state of thermal zones, and cannot be used to restore Simulation. Neither module recombination nor review changed the physics and scoring baseline of the original eight missions.
+The telemetry archive contains only finite samples and events. Review interpolates linearly between neighbouring points, with the boundaries clamped; it does not re-solve the equations of motion, does not restore the internal state of thermal zones, and cannot be used to restore Simulation. Review did not change the physics and scoring baseline of the original eight missions.
 
 ## 27. Parameters of the real rockets (2026-11-20)
 
@@ -968,4 +968,3 @@ Simplifications in the game:
 - The nose fairing and escape tower covering the Soyuz spacecraft at launch, and the escape tower and retro-rocket pack of the Mercury capsule, are not modelled separately
   (the difference of about 780 kg between the Mercury capsule's launch mass and landing mass is counted in the rocket body, and the escape tower is jettisoned 2 s after cut-off, almost simultaneously with separation from the rocket body).
 - The soft-landing engines of the Soyuz capsule, fired 1 m above the ground, are not modelled; the Mercury capsule's landing bag is approximated by a high splashdown-speed limit (12 m/s).
-- In the rocket design workshop, when two adjacent modules have different diameters, only combinations that already stack that way in the prototype rockets are allowed (real interstages); parallel boosters can be attached only below the original core stage.

@@ -2,7 +2,7 @@
 
 [English](docs/en/ARCHITECTURE.md) · **简体中文**
 
-> 阶段七进行中（2026-11-17）：火箭设计与存档第一组已验收，824项单元测试及11项相关浏览器测试通过。见[第一组报告](docs/阶段七第一组报告.md)与[实施计划](docs/阶段七实施计划.md)。
+> 2026-12-14 更新：支持拖动、锁定飞行面板和实时试调机动节点。已移除火箭设计室，早期报告仅作历史记录。
 
 本文档描述 Orbital Frontier 当前的实际架构，以及它为后续阶段预留的扩展方式。
 
@@ -43,7 +43,7 @@
 │   轨道根数与开普勒传播、发射方位角、配平迎角、气动加热与热防护、质量特性） │
 ├──────────────────────────────────────────────────────────────────────┤
 │ 内容数据          src/data （火箭目录、发射场、表面材料、任务目录）        │
-│ 数据存储          LocalStorage（设置/进度/图纸）+ IndexedDB（遥测）    │
+│ 数据存储          LocalStorage（设置/进度/面板位置）+ IndexedDB（遥测）    │
 └──────────────────────────────────────────────────────────────────────┘
 ```
 
@@ -268,7 +268,7 @@ step()
 
 `buildRocketLayout`（纯函数，可测试）把 `VehicleDefinition` 转成按**可分离单元**组织的部件描述：
 每个推进级（含包住上一级发动机的级间段）、返回舱或卫星、整流罩的两个半罩。
-名义高度和筒径取自物理定义。data/rocketStyles.ts 按发动机标识选择外观和主喷口数，复制图纸后仍然适用。stageDetails.ts 生成尾翼、桁架、管路和色带，每个细节跟随所属分段。喷口与尾焰一一对应。CameraRig 在新配置的首个快照就绪后按当前构型高度初始化跟随距离，避免沿用上一枚箭的尺寸。
+名义高度和筒径取自物理定义。data/rocketStyles.ts 按发动机标识选择外观和主喷口数。stageDetails.ts 生成尾翼、桁架、管路和色带，每个细节跟随所属分段。喷口与尾焰一一对应。CameraRig 在新配置的首个快照就绪后按当前构型高度初始化跟随距离，避免沿用上一枚箭的尺寸。
 
 `VehicleAssembly` 为每个分段维护一个节点，每帧根据快照决定它处于哪种状态：
 
@@ -398,19 +398,20 @@ step()
 
 地图默认全览，交会练习默认轨道俯视。切到预设方向、拖动或缩放后保留机位，编辑节点不再重置方向。点全览可重新开启自动取景。
 
-## 阶段七：图纸与遥测档案
+## 阶段七：布局、机动草案与遥测档案
 
-- `data/designParts.ts`提供目录模块；`game/vehicles/design.ts`纯函数校验图纸并编译完整VehicleDefinition。图纸仅保存标识，物理数值不从用户JSON注入；structuredClone保留返回舱结构限值中的Infinity，不用JSON复制物理定义。
-- `stores/designStore.ts`保存20份图纸并严格解析备份；`useVehicleDefinition`统一供App、SceneRoot与HUD使用。任务入口仍查内置目录。修改未保存图纸不会改变模拟。
+- PanelLayout 在 orbital-frontier/panels 中分视角存储位置，使用 ResizeObserver 限制拖动范围。旧设计页和非内置型号在加载设置时回退至默认值。
+- NodeEditor 从快照计算 planManeuver，写入独立的 simStore.preview。地图、取景和交会预报优先读取草案。仅确认时发送节点给 Worker，收起编辑器、节点过期或加油门会清除试调预览。
+
 - `game/storage/flightArchive.ts`定义/校验采样档案和线性估读；不依赖浏览器、React或引擎。
 - `storage/flightArchiveDb.ts`使用IndexedDB数据库`orbital-frontier/flights`的`telemetry`对象仓库；写入、清理、读取串行，保存时按50条日志的ID裁剪。事务完成后才报告成功；打开超时、配额和损坏内容明确报错。
-- `simRuntime.logFlight`在现有日志写入点保存曲线副本；`ArchiveViewer`只读档案，在独立时间轴上回看，不向Worker写回状态。日志保存自定义火箭当时的名称，删图纸不会抹掉历史名称。
+- `simRuntime.logFlight`在现有日志写入点保存曲线副本；`ArchiveViewer`只读档案，在独立时间轴上回看，不向Worker写回状态。
 
 每次新飞行都会释放旧SimulationClient并创建独立客户端，旧Worker排队消息由disposed守卫丢弃；防止旧快照、错误或结束事件进入新的flightId。切换型号和重新发射会重新初始化Worker，飞行中的正常物理步不受此变更影响。
 
 ## 单页应用与任务扩展边界
 
-同一页面保留 WebGL 场景和飞行会话。MainMenu 通过 React.lazy 按需加载设计室、日志、发射窗口和知识库，左右栏共用同一模块。各栏有加载与错误边界，加载失败时可以切换页签或刷新。地图操作经 mapViewStore 送到 CameraRig，取景只读快照，按钮不发模拟指令。
+同一页面保留 WebGL 场景和飞行会话。MainMenu 通过 React.lazy 按需加载日志、发射窗口和知识库，左右栏共用同一模块。各栏有加载与错误边界，加载失败时可以切换页签或刷新。地图操作经 mapViewStore 送到 CameraRig，取景只读快照，按钮不发模拟指令。
 
 ### 训练站与相对导航
 

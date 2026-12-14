@@ -4,7 +4,7 @@ import { MainMenu } from '@/components/menu/MainMenu';
 import { LoadingOverlay, SimErrorBanner, WebGLUnsupported } from '@/components/ui/Overlays';
 import { getLaunchSiteOrDefault } from '@/data/launchSites';
 import { findMission } from '@/data/missions';
-import { useVehicleDefinition } from '@/stores/designStore';
+import { getVehicleOrDefault } from '@/data/vehicles';
 import { useI18n } from '@/i18n';
 import { SceneRoot } from '@/rendering/SceneRoot';
 import { useGameStore } from '@/stores/gameStore';
@@ -44,7 +44,7 @@ export function App() {
   const { language, t } = useI18n();
   const screen = useGameStore((s) => s.screen);
   const vehicleId = useGameStore((s) => s.vehicleId);
-  const vehicle = useVehicleDefinition(vehicleId);
+  const vehicle = getVehicleOrDefault(vehicleId);
   const siteId = useGameStore((s) => s.siteId);
   const training = useGameStore((s) => s.rendezvousTraining);
   const startMode = useGameStore((s) => s.startMode);

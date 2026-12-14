@@ -1,6 +1,6 @@
 import { getLaunchSiteOrDefault } from '@/data/launchSites';
 import { findMission } from '@/data/missions';
-import { useVehicleDefinition } from '@/stores/designStore';
+import { getVehicleOrDefault } from '@/data/vehicles';
 import { DEG2RAD } from '@/game/physics/constants';
 import type { FlightEvent } from '@/game/simulation/types';
 import type { VehicleDefinition } from '@/game/vehicles/types';
@@ -61,7 +61,7 @@ export function FlightFeed() {
   const { language, t } = useI18n();
   const trainingMap = useGameStore(s => s.rendezvousTraining && s.cameraMode === 'map');
   const preview = useSimStore(s => !!s.rendezvous?.planned);
-  const vehicle = useVehicleDefinition(useGameStore((s) => s.vehicleId));
+  const vehicle = getVehicleOrDefault(useGameStore((s) => s.vehicleId));
   const site = getLaunchSiteOrDefault(useGameStore((s) => s.siteId));
   const telemetry = useSimStore((s) => s.telemetry);
   const events = useSimStore((s) => s.events);

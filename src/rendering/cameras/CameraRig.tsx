@@ -1,3 +1,4 @@
+import { useSimStore } from '@/stores/simStore';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useRef } from 'react';
 import { Matrix4, type PerspectiveCamera, Vector3 } from 'three';
@@ -187,7 +188,7 @@ export function CameraRig() {
       tanHalfFovX: tanHalfFovY * aspect,
     });
 
-    const plan = simRuntime.snapshots.latest?.maneuver;
+    const plan = useSimStore.getState().preview ?? simRuntime.snapshots.latest?.maneuver;
     const node = plan?.node;
     const maneuverKey = node ? `${node.time}|${node.prograde}|${node.radial}|${node.normal}` : '';
     const entering = wanted === 'map' && (wanted !== mode.current || !lastPose.current);
@@ -212,7 +213,9 @@ export function CameraRig() {
       }
       const from = lastPose.current;
       const to = computeCameraPose(baseMode(wanted), allParams[wanted], ctxFor(wanted));
-      if (from) {
+      if (refitManeuver && useSimStore.getState().preview) {
+        transition.current = null;
+      } else if (from) {
         // 过渡时长随缩放跨度增加：近景之间约 1.2 s，地面 ↔ 轨道约 3.5 s。
         const dFrom = Math.max(distance(from.position, focus), 1);
         const dTo = Math.max(distance(to.position, focus), 1);

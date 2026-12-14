@@ -32,12 +32,8 @@ test('language selector translates menus and persists across a reload', async ({
 
   await page.getByTestId('tab-logbook').click();
   await expectEnglishPage(page);
-  await page.getByTestId('tab-design').click();
-  await expect(page.getByTestId('design-workshop')).toContainText('Rocket design workshop');
-  await expect(page.getByTestId('design-performance')).toContainText('Liftoff mass');
-  await expectEnglishPage(page);
   await page.getByTestId('language-zh').click();
-  await expect(page.getByTestId('design-workshop')).toContainText('火箭设计室');
+  await expect(page.getByTestId('tab-design')).toHaveCount(0);
   await expect(page.locator('html')).toHaveAttribute('lang', 'zh-CN');
   await expect(page.getByTestId('tab-missions')).toHaveText('任务');
   await expect(page.getByTestId('language-zh')).toHaveAttribute('aria-pressed', 'true');

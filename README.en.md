@@ -2,16 +2,16 @@
 
 **English** · [简体中文](./README.md)
 
-> Stage 7 in progress (2026-11-17): the first group (rocket design and saves) has been accepted; 824 unit tests and 11 related browser tests pass. See the [group 1 report](docs/en/stage-7-group-1-report.md) and the [implementation plan](docs/en/stage-7-plan.md).
+> 2026-12-14: Flight panels can be moved and locked. Custom manoeuvres preview live. The rocket designer has been removed. Earlier reports are historical.
 
 A browser-based rocket launch and orbital flight simulator. It aims to build on real orbital dynamics, aerodynamics and simplified thermal physics so that players can launch rockets from the surface of the Earth and complete suborbital, low-Earth-orbit, polar-orbit and geosynchronous-orbit missions, as well as re-entry and recovery.
 
-> **Current status: development stage 7 of 7 in progress (rocket design and saves).**
+> **Current status: development stage 7 of 7 in progress (orbital planning and saves).**
 > There is now a complete game loop: choose a mission → launch → complete the objectives → get scored → save → unlock the next mission.
 > Eight missions: break the Kármán line, suborbital flight and recovery, first orbit, crewed capsule return, crewed orbital flight, orbit at a given inclination, polar orbit, geosynchronous communications satellite deployment.
 > Flight trajectories are determined entirely by physics (gravity + thrust + aerodynamics, RK4 integration; Kepler propagation is used for safe vacuum coasting). Re-entry aerodynamic heating, heat-shield ablation, g-load and dynamic pressure are all computed by the physics model;
 > mission success and scoring only read those physical results.
-> **Included in this stage so far**: modular rocket design, blueprint backup, persistent telemetry review. Autopilot, expert physics and resuming a flight mid-way are not implemented yet.
+> **Included in this stage so far**: persistent telemetry review. Autopilot, expert physics and resuming a flight mid-way are not implemented yet.
 > See [ROADMAP.md](./docs/en/ROADMAP.md) for the true completion status of each feature.
 
 ![Main menu: mission list and mission briefing](./docs/screenshots/main-menu.jpg)
@@ -87,7 +87,7 @@ exhaust plumes driven by thrust and ambient pressure, separated stages and fairi
 an orbit map (current orbit, predicted trajectory, apoapsis/periapsis, predicted impact point, correctly occluded by the Earth),
 re-entry glow driven by heat flux, a heat shield that glows with its surface temperature, parachutes
 
-**Interface**: main menu (mission list and briefing, free flight, rocket design, flight log, launch windows, knowledge base), flight instruments (altitude / speed / g-load / dynamic pressure / Mach / thrust / Δv, orbital parameters),
+**Interface**: main menu (mission list and briefing, free flight, flight log, launch windows, knowledge base), flight instruments (altitude / speed / g-load / dynamic pressure / Mach / thrust / Δv, orbital parameters),
 mission strip (objectives and current readings), thermal-protection monitor (heat flux, surface/internal temperature, heat load, ablator remaining, risk, time curves), navball and pointing modes,
 throttle, staging, parachute and heat-shield controls, operation hints covering the whole flight from launch to landing, event log,
 result panel (grade and individual scores, failure reason, statistics, flight-recorder curves),
@@ -138,14 +138,13 @@ GitHub Pages or any static hosting service without a backend.
 
 ## Controls
 
-**Language**: the top of the main menu switches between "简体中文 / English". Menus, mission briefings, flight instruments, hints, results and the flight log use the chosen language. The choice is saved in the current browser and survives a refresh; the default is Simplified Chinese. It does not change the flight, mission progress or physics parameters. All screens, including the launch-window calculator, knowledge base, manoeuvre planner, rocket design workshop and telemetry review, are available in both languages.
+**Language**: the top of the main menu switches between "简体中文 / English". Menus, mission briefings, flight instruments, hints, results and the flight log use the chosen language. The choice is saved in the current browser and survives a refresh; the default is Simplified Chinese. It does not change the flight, mission progress or physics parameters. All screens, including the launch-window calculator, knowledge base, manoeuvre planner, and telemetry review, are available in both languages.
 
-**The main menu** has six tabs:
+**The main menu** has five tabs:
 
 - **Missions**: the mission list on the left (locked / unfinished / grade), the briefing of the selected mission on the right — background, objectives, scoring items, flight steps.
   Click "Start mission". Missions unlock in order; there is an "Unlock all missions" switch at the bottom of the page.
 - **Free flight**: choose the rocket, launch site and starting point yourself (the launch pad, or start directly in a 200 km low Earth orbit); no objectives or scoring.
-- **Rocket design**: full module assembly, performance preview, blueprint saving and backup.
 - **Flight log**: recent flights and results; expand a saved telemetry curve to review it.
 - **Launch windows**: computes launch windows for direct flights from a 200 km Earth parking orbit to Mercury, Venus, Mars, Jupiter, Saturn, Uranus and Neptune: best launch date, window width, arrival date, C3, departure asymptote declination, departure Δv, arrival excess speed and orbit-insertion Δv (flyby / large elliptical capture / low circular orbit). It comes with a clickable porkchop plot (Δv over departure date × flight time) and a top-down view of the heliocentric trajectory. You can also choose a **gravity-assist** route (presets such as Saturn via Jupiter and Mercury via Venus, or add up to 3 flyby planets one after another): it gives the date, incoming and outgoing v∞, turn angle, periapsis altitude and required burn of every flyby. Planet positions use the JPL approximate ephemeris (Standish & Williams); each leg solves a Lambert problem and is computed with patched conics. It has been compared point by point with JPL Horizons (DE441) and checked against the real Voyager 1/2 flybys (see TESTING.md). It does not include deep-space manoeuvres or resonant orbits (consecutive flybys of the same planet). This is a planning tool; the game cannot yet actually fly to other planets.
 - **Knowledge base**: basic physics, the rocket equation, orbital elements, the three cosmic velocities, and the Earth, Moon and Mars. It has a rocket-equation calculator, a circular-orbit calculator and an ideal-Δv table for the three rockets in the game; every article has an "In the game" note (the model the game actually uses, and what is not modelled). The numbers in the text are computed live with the same constants and formulas the game uses; data for the Moon and Mars come from Wikipedia with sources cited. The "Orbital showcase" category introduces gravity assists, Voyager's Grand Tour (recomputed with the game model and compared with JPL Horizons), multi-revolution Lambert solutions and resonant orbits, and deep-space manoeuvres — the last two are deliberately not implemented in the launch-window calculator and are only explained here. The Moon and Mars exist only in the knowledge base for now, not in the simulation.
@@ -247,7 +246,7 @@ src/
     cameras/              Camera pose computation and control
     orbital-map/          Orbit map: orbit lines, predicted trajectory, apsis and impact markers
     effects/              Re-entry glow, parachutes, and the "physical quantity → appearance" mapping functions
-  components/           DOM interface: main menu (missions, free flight, rocket design, flight log, launch windows, knowledge base), flight HUD (mission strip, navball, pointing modes, thermal-protection panel, map legend, hints, result panel), common controls
+  components/           DOM interface: main menu (missions, free flight, flight log, launch windows, knowledge base), flight HUD (mission strip, navball, pointing modes, thermal-protection panel, map legend, hints, result panel), common controls
   app/                  Application root component
   utils/                Display formatting
 tests/e2e/              Playwright end-to-end tests
@@ -298,14 +297,14 @@ Unlocked after completing "First orbit", or by enabling "Unlock all missions" in
 
 10000× and 100000× are supported in vacuum with the engine off, a stable attitude and no separated bodies; the atmosphere model extends to 1000 km, and low orbits are still integrated step by step, up to 1000×.
 The ground track on Earth includes its rotation. In Map views, select Hide Earth to see and double-click the far side of the cyan orbit. Select Show Earth to restore the globe and ground track.
-Manoeuvres are only planned and pointed at; the player is responsible for burning, cutting off and correcting. Manoeuvre planning, the geosynchronous satellite mission, the rocket design workshop and telemetry review are available in both Chinese and English.
+Manoeuvres are only planned and pointed at; the player is responsible for burning, cutting off and correcting. Manoeuvre planning, the geosynchronous satellite mission, and telemetry review are available in both Chinese and English.
 
 When a node is created or modified, the map automatically re-frames to fit the current orbit and the manoeuvre preview; afterwards you can still drag and zoom manually.
 
 The RL10C-1 of the Centaur cannot be throttled (minimum throttle 100%). For fine tuning, click "Burn 0.1 s" or "Burn 0.02 s" repeatedly in the manoeuvre panel and check the remaining Δv and the actual period after each one; point at the manoeuvre direction before burning.
 
-## Rocket design and historical telemetry (stage 7 in progress)
+## Flight layout, manoeuvres and historical telemetry
 
-Enter "Rocket design", choose a built-in template, adjust the modules, count and order of the propulsion stages, choose a payload with the same interface, and name it. After saving, click "Use for free flight" and go to the launch pad. The designer shows mass, sea-level thrust-to-weight ratio, per-stage burn time and ideal Δv in real time. An insufficient thrust-to-weight ratio only triggers a warning; thrust is never raised automatically. Up to 20 blueprints, with JSON import/export for backup; missions still use the fixed built-in vehicles.
+Select Edit layout, drag panel handles and lock the layout. Map and flight positions are saved separately. While coasting, open Custom node in the map and adjust time and velocity components. The purple orbit and rendezvous forecast update as you drag. Create or update the node to keep it, or discard the preview.
 
 When a flight ends or you leave it, telemetry samples and events are saved separately. Go to "Flight log" → "View telemetry curves" and drag the time axis or play back; you can also export the data. Each curve is normalised on its own and points are read off by linear interpolation; this is not a 3D replay or a resume-mid-flight feature. Clearing the flight log also clears these curves. Disabled storage, insufficient space and corrupted saves all produce warnings.

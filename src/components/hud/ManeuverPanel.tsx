@@ -1,5 +1,6 @@
+import { NodeEditor } from './NodeEditor';
 import { TRAINING_NODE } from '@/data/rendezvous';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { EARTH, RAD2DEG, STANDARD_GRAVITY } from '@/game/physics/constants';
 import { length } from '@/game/physics/math/vec3';
 import { elementsFromState } from '@/game/physics/orbital/elements';
@@ -10,13 +11,11 @@ import { useI18n } from '@/i18n';
 import { useSimStore } from '@/stores/simStore';
 import { simRuntime } from '@/stores/simRuntime';
 
-const AXIS_LABELS = [['顺行', 'Prograde'], ['径向', 'Radial'], ['法向', 'Normal']] as const;
-
 export function ManeuverPanel() {
   const { t } = useI18n();
   const telemetry = useSimStore((s) => s.telemetry);
-  const [delay, setDelay] = useState(600);
-  const [dv, setDv] = useState({ prograde: 0, radial: 0, normal: 0 });
+  const editor = useRef<HTMLDetailsElement>(null);
+  const [editing, setEditing] = useState(false);
   const [notice, setNotice] = useState('');
   const snap = simRuntime.snapshots.latest;
   if (!snap || !telemetry || telemetry.phase !== 'flight') return null;
@@ -32,16 +31,15 @@ export function ManeuverPanel() {
   };
   const preset = (kind: ManeuverPreset) => commit(suggestManeuver(snap.vehicle.body.position,snap.vehicle.body.velocity,snap.simTime,kind));
   const button = 'rounded border border-line px-2 py-1 text-ink hover:border-data disabled:opacity-40';
-  return <details open={!!snap.target} className="mt-2 border-t border-line pt-2" data-testid="maneuver-panel">
+  return <details open={!!snap.target} className="mt-2 border-t border-line pt-2" data-testid="maneuver-panel"
+    onToggle={e => {
+      if (e.target !== e.currentTarget || e.currentTarget.open) return;
+      if (editor.current) editor.current.open = false;
+    }}>
     <summary className="cursor-pointer text-data">{t('机动规划', 'Maneuver planning')}</summary>
     {snap.target && <div className="my-2 rounded border border-emerald-300/30 bg-emerald-300/5 p-2">
       <button data-testid="plan-rendezvous" className={button} disabled={snap.simTime >= TRAINING_NODE.time || snap.vehicle.throttle > 0}
-        onClick={() => {
-          const { time, ...components } = TRAINING_NODE;
-          setDv(components);
-          setDelay(time - snap.simTime);
-          commit(TRAINING_NODE);
-        }}>{t('交会草案 · 霍曼转移', 'Rendezvous · Hohmann transfer')}</button>
+        onClick={() => commit(TRAINING_NODE)}>{t('交会草案 · 霍曼转移', 'Rendezvous · Hohmann transfer')}</button>
       <p className="mt-1 text-ink-dim">{snap.simTime < TRAINING_NODE.time
         ? t(`初始轨道示例，T+${TRAINING_NODE.time} s 顺行增加 ${TRAINING_NODE.prograde.toFixed(2)} m/s。只设节点，点火由你控制。`,
           `Initial orbit example. Add ${TRAINING_NODE.prograde.toFixed(2)} m/s prograde at T+${TRAINING_NODE.time} s. Burn manually.`)
@@ -53,7 +51,14 @@ export function ManeuverPanel() {
       <button data-testid="plan-circular" className={button} onClick={()=>preset('circular')}>{t('远地点圆化', 'Circularize at apoapsis')}</button>
       <button data-testid="plan-synchronous" className={button} onClick={()=>preset('synchronous')}>{t('同步高度修正', 'Synchronous altitude trim')}</button>
     </div>
-    {plan && <div data-testid="maneuver-status" data-burn-duration={duration} className="my-2 space-y-1">
+    <details ref={editor} className="my-2 border-t border-line pt-2" data-testid="maneuver-editor" onToggle={e => {
+      setEditing(e.currentTarget.open);
+    }}>
+      <summary className="cursor-pointer text-data">{t('自定义节点 · 实时试调', 'Custom node · Live preview')}</summary>
+      {editing && <NodeEditor key={plan ? JSON.stringify(plan.node) : 'new'} node={plan?.node} now={snap.simTime}
+        period={telemetry.orbit?.period ?? 3600} commit={commit} />}
+    </details>
+    {plan && <div data-testid="maneuver-status"  data-burn-duration={duration} className="my-2 space-y-1">
       <p>{t('节点倒计时：', 'Time to node: ')}{(plan.node.time-snap.simTime).toFixed(1)} s</p>
       <p>{t('预计满推力燃烧：', 'Estimated full-thrust burn: ')}{duration.toFixed(1)} s{t('；建议点火倒计时：', '; suggested ignition in: ')}{(plan.node.time-snap.simTime-duration/2).toFixed(1)} s</p>
       <p>{t('剩余 Δv：', 'Remaining Δv: ')}{length(plan.remaining).toFixed(1)} m/s</p>
@@ -71,16 +76,9 @@ export function ManeuverPanel() {
     <button className={button} disabled={snap.vehicle.throttle>0 || snap.vehicle.fairingAttached || simRuntime.config?.vehicle.payload.kind!=='satellite' || snap.satelliteDeployedAt!=null || snap.vehicle.activeStageIndex!==(simRuntime.config?.vehicle.stages.length ?? 0)-1} data-testid="deploy-satellite" onClick={()=>simRuntime.deploySatellite()}>{t('部署卫星', 'Deploy satellite')}</button>
     <p>{snap.satelliteDeployedAt!=null ? t('卫星已部署。', 'Satellite deployed.') : t('部署后卫星无推进能力，请先完成 GEO 修正。', 'The satellite has no propulsion after deployment; finish the GEO corrections first.')}</p>
     <p role="status" className="my-1 text-data">{notice}</p>
-    <details className="my-2 border-t border-line pt-2" data-testid="maneuver-editor">
-      <summary className="cursor-pointer">{t('自定义节点：时刻与三分量', 'Custom node: time and three components')}</summary>
-    <label className="my-1 block">{t('节点延时（秒）', 'Node delay (s)')}<input aria-label={t('节点延时', 'Node delay')} type="number" min="1" value={delay} onChange={(e)=>setDelay(Number(e.target.value))} className="w-20 bg-void px-1" /></label>
-    {(['prograde','radial','normal'] as const).map((key,i)=><label key={key} className="block">{t(AXIS_LABELS[i]![0], AXIS_LABELS[i]![1])} Δv (m/s)<input aria-label={t(`${AXIS_LABELS[i]![0]}增量`, `${AXIS_LABELS[i]![1]} Δv`)} type="number" value={dv[key]} onChange={(e)=>setDv({...dv,[key]:Number(e.target.value)})} className="w-20 bg-void px-1" /></label>)}
-    <button className={button} onClick={()=>commit({time:snap.simTime+delay,...dv})}>{t('按延时新建节点', 'Create node after delay')}</button>
-    {plan && <button className={button} onClick={()=>commit({time:plan.node.time,...dv})}>{t('更新所选节点', 'Update selected node')}</button>}
-    </details>
     <details className="my-2 border-t border-line pt-2">
       <summary className="cursor-pointer">{t('操作说明与预览的限制', 'How to use, and preview limitations')}</summary>
-    <p>{t('双击青色轨道选择节点位置；在下方填写增量后点击“更新所选节点”。也可用延时或快捷草案创建。紫色：点火后预览轨道；绿色：任务目标轨道（未约束的轨道面沿用当前方向）。', 'Double-click the cyan orbit to place a node, enter the Δv below, then click “Update selected node”. You can also create one with a delay or a quick preset. Purple: post-burn preview orbit; green: mission target orbit (unconstrained plane angles follow the current orbit).')}</p>
+    <p>{t('双击青色轨道选择节点位置；在自定义节点中拖动滑块或输入增量，确认紫色轨道后点击“更新所选节点”。也可指定节点时刻或用快捷草案创建。紫色：点火后预览轨道；绿色：任务目标轨道（未约束的轨道面沿用当前方向）。', 'Double-click the cyan orbit to place a node, adjust the sliders or enter Δv, then click “Update selected node”. You can also create one by setting a time or choosing a preset. Purple: post-burn preview orbit; green: mission target orbit (unconstrained plane angles follow the current orbit).')}</p>
     <p className="my-2">{t('节点为瞬时点火预览；实际发动机有限时长。先按预计燃烧时长的一半提前点火，再按剩余 Δv 关机，最后核对轨道。GTO 点火若剩余量接近零但远地点仍偏低，改顺行补推至远地点约35793 km。', 'A node previews an instantaneous burn, but real engines burn for a finite time. Ignite half the estimated burn time early, shut down by the remaining Δv, then check the orbit. If the GTO burn’s remaining Δv is near zero but apoapsis is still low, burn prograde until apoapsis reaches about 35,793 km.')}</p>
     </details>
   </details>;

@@ -1,6 +1,6 @@
 import { Component, type ReactNode, lazy, Suspense, useMemo } from 'react';
 import { LAUNCH_SITES, getLaunchSiteOrDefault } from '@/data/launchSites';
-import { VEHICLE_CATALOG } from '@/data/vehicles';
+import { VEHICLE_CATALOG, getVehicleOrDefault } from '@/data/vehicles';
 import { STATION_ALTITUDE } from '@/data/rendezvous';
 import { ORBIT_START_ALTITUDE, canStartInOrbit } from '@/game/simulation/startConditions';
 import { analyzeVehicle } from '@/game/vehicles/analysis';
@@ -11,10 +11,8 @@ import { useCareerStore } from '@/stores/careerStore';
 import { type GraphicsQuality, type MenuTab, type StartMode, useGameStore } from '@/stores/gameStore';
 import { simRuntime } from '@/stores/simRuntime';
 import { formatMass, formatNumber } from '@/utils/format';
-import { useDesignStore, resolveVehicle, useVehicleDefinition } from '@/stores/designStore';
 import { MissionBriefing, MissionList } from './MissionMenu';
 
-const DesignWorkshop = lazy(() => import('./DesignWorkshop').then((m) => ({ default: m.DesignWorkshop })));
 const LogbookMenu = lazy(() => import('./LogbookMenu').then((m) => ({ default: m.LogbookMenu })));
 const LaunchWindowSetup = lazy(() => import('./LaunchWindowMenu').then((m) => ({ default: m.LaunchWindowSetup })));
 const LaunchWindowDetail = lazy(() => import('./LaunchWindowMenu').then((m) => ({ default: m.LaunchWindowDetail })));
@@ -46,7 +44,6 @@ const QUALITY_LABEL: Record<GraphicsQuality, readonly [string, string]> = { low:
 const TABS: readonly { readonly tab: MenuTab; readonly label: readonly [string, string]; readonly hint: readonly [string, string] }[] = [
   { tab: 'missions', label: ['任务', 'Missions'], hint: ['按顺序完成任务：每个任务规定火箭、发射场与目标，飞完给出评分', 'Complete missions in sequence, each with a vehicle, launch site, objectives and score.'] },
   { tab: 'sandbox', label: ['自由飞行', 'Free flight'], hint: ['自己选择火箭、发射场与出发点，没有目标与评分', 'Choose your vehicle, launch site and starting point. No objectives or scoring.'] },
-  { tab: 'design', label: ['火箭设计', 'Rocket design'], hint: ['组装、保存与试飞自定义火箭', 'Assemble, save and test-fly custom rockets'] },
   { tab: 'logbook', label: ['飞行记录', 'Logbook'], hint: ['最近的飞行与成绩', 'Recent flights and results'] },
   { tab: 'windows', label: ['发射窗口', 'Launch windows'], hint: ['计算飞往水星、金星、火星、木星、土星等行星的最佳发射日期、所需 Δv 与到达时间', 'Find the best launch dates, Δv and arrival times for trips to Mercury, Venus, Mars, Jupiter, Saturn and beyond'] },
   { tab: 'wiki', label: ['知识库', 'Wiki'], hint: ['火箭方程、轨道力学、宇宙速度，以及地球、月球、火星', 'Rocket equation, orbital mechanics, cosmic velocities, and Earth, the Moon and Mars'] },
@@ -108,8 +105,7 @@ function SandboxSetup() {
   const startMode = useGameStore((s) => s.startMode);
   const setStartMode = useGameStore((s) => s.setStartMode);
 
-  const vehicle = useVehicleDefinition(vehicleId);
-  const designs = useDesignStore((state) => state.designs);
+  const vehicle = getVehicleOrDefault(vehicleId);
   const site = getLaunchSiteOrDefault(siteId);
   const orbitAvailable = canStartInOrbit(vehicle);
   const effectiveStart: StartMode = startMode === 'orbit' && orbitAvailable ? 'orbit' : 'pad';
@@ -119,7 +115,7 @@ function SandboxSetup() {
       <section>
         <h2 className="mb-2 text-[11px] font-semibold tracking-[0.18em] text-ink-faint">{t('选择火箭', 'Select vehicle')}</h2>
         <div className="flex flex-col gap-2">
-          {[...VEHICLE_CATALOG, ...designs.map((d) => resolveVehicle(d.id, designs))].map((v) => (
+          {VEHICLE_CATALOG.map((v) => (
             <VehicleCard key={v.id} vehicle={v} selected={v.id === vehicleId} onSelect={() => selectVehicle(v.id)} />
           ))}
         </div>
@@ -253,7 +249,7 @@ export function MainMenu() {
           <p className="mt-1.5 text-[11px] leading-relaxed text-ink-dim">{t('以真实的轨道动力学与空气动力学为基础：发射、入轨、轨道机动、再入。', 'Launch, reach orbit, maneuver and reenter — powered by orbital mechanics and aerodynamics.')}</p>
         </header>
 
-        <nav className="grid grid-cols-3 gap-1" role="tablist" aria-label={t('主菜单', 'Main menu')}>
+        <nav className="flex flex-wrap gap-1" role="tablist" aria-label={t('主菜单', 'Main menu')}>
           {TABS.map((entry) => {
             const selected = tab === entry.tab;
             return (
@@ -265,7 +261,7 @@ export function MainMenu() {
                 title={t(...entry.hint)}
                 onClick={() => setTab(entry.tab)}
                 data-testid={`tab-${entry.tab}`}
-                className={`rounded-md border px-2 py-1.5 text-[13px] tracking-widest transition-colors ${
+                className={`grow rounded-md border px-2 py-1.5 text-[13px] tracking-wide transition-colors ${
                   selected ? 'border-data bg-data/15 font-semibold text-data' : 'border-line text-ink-dim hover:border-data-dim hover:text-ink'
                 }`}
               >
@@ -279,7 +275,6 @@ export function MainMenu() {
           {tab === 'missions' && <MissionList />}
           {tab === 'sandbox' && <SandboxSetup />}
           {tab === 'logbook' && <LogbookMenu />}
-          {tab === 'design' && <DesignWorkshop />}
           {tab === 'windows' && <LaunchWindowSetup />}
           {tab === 'wiki' && <WikiIndex />}
         </MenuSlot>
@@ -315,7 +310,7 @@ export function MainMenu() {
             />
           </label>
           <p className="text-[10px] leading-relaxed text-ink-faint">
-            {t('开发阶段 7 / 7 · 八个任务，含同步通信卫星部署。火箭设计与存档完善中。', 'Development phase 7 / 7 · Eight missions including GEO satellite deployment. Rocket design and saved-flight features are in development.')}
+            {t('开发阶段 7 / 7 · 八个任务，含同步通信卫星部署。', 'Development phase 7 / 7 · Eight missions including GEO satellite deployment.')}
           </p>
         </footer>
       </div>

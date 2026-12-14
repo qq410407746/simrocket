@@ -43,7 +43,6 @@ const ENGLISH: Readonly<Record<string, string>> = {
   '舱底结构（无防热）': 'Aft structure (unprotected)',
   '烧蚀防热层': 'Ablative heat shield',
   '卫星本体': 'Satellite body',
-  '自定义火箭': 'Custom rocket',
   '水星-红石': 'Mercury-Redstone',
   '联盟-2.1a': 'Soyuz-2.1a',
   '宇宙神V 401': 'Atlas V 401',
@@ -63,7 +62,7 @@ const ENGLISH: Readonly<Record<string, string>> = {
   '由现有完整模块组成的火箭。理想性能不保证入轨，实际飞行受气动、热与结构限制。': 'A rocket assembled from existing complete modules. Ideal performance does not guarantee orbit; real flight is limited by aerodynamics, heating and structure.',
 };
 
-/** Rocket designer module labels ("流星-S·芯级") and custom stage names ("第2级（…）"). */
+/** 兼容历史档案中的组合名称。 */
 const composed = (text: string): string | null => {
   const stage = /^第(\d+)级（(.+)）$/.exec(text);
   if (stage) return `Stage ${stage[1]} (${translate(stage[2]!)})`;

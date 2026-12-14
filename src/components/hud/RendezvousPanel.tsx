@@ -1,3 +1,5 @@
+import { rendezvousTelemetry } from '@/game/telemetry/rendezvous';
+import { simRuntime } from '@/stores/simRuntime';
 import { TRAINING_NODE } from '@/data/rendezvous';
 import type { RendezvousTelemetry } from '@/game/telemetry/rendezvous';
 import { useI18n } from '@/i18n';
@@ -56,7 +58,10 @@ function RangePlot({ nav }: { nav: RendezvousTelemetry }) {
 
 export function RendezvousPanel() {
   const { t } = useI18n();
-  const nav = useSimStore(s => s.rendezvous);
+  const actual = useSimStore(s => s.rendezvous);
+  const preview = useSimStore(s => s.preview);
+  const snap = simRuntime.snapshots.latest;
+  const nav = preview && snap ? rendezvousTelemetry({ ...snap, maneuver: { ...preview, remaining: preview.deltaVelocity } }) : actual;
   if (!nav) return null;
   const { range, rangeRate, speed: relativeSpeed, offset, drift } = nav.current;
   const trend = rangeRate == null ? t('位置重合', 'Coincident')

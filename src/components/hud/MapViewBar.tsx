@@ -24,7 +24,7 @@ export function MapViewBar({ hideBall, onToggleBall }: { hideBall: boolean; onTo
   const request = useMapViewStore((s) => s.request);
   const earthHidden = useMapViewStore(s => s.earthHidden);
   const toggleEarth = useMapViewStore(s => s.toggleEarth);
-  const hasNode = useSimStore((s) => !!s.telemetry && !!simRuntime.snapshots.latest?.maneuver);
+  const hasNode = useSimStore((s) => !!s.preview || (!!s.telemetry && !!simRuntime.snapshots.latest?.maneuver));
   return (
     <section className="panel-frame w-68 shrink-0 rounded-lg p-2.5 backdrop-blur-md" data-testid="map-views" aria-label={t('辅助视野', 'Map views')}>
       <div className="mb-2 flex items-center justify-between">

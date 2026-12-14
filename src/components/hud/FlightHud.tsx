@@ -1,3 +1,6 @@
+import { Movable } from './PanelLayout';
+import { useI18n } from '@/i18n';
+import { useSimStore } from '@/stores/simStore';
 import { useState } from 'react';
 import { useGameStore } from '@/stores/gameStore';
 import { RendezvousPanel } from './RendezvousPanel';
@@ -19,25 +22,27 @@ import { VehiclePanel } from './VehiclePanel';
  */
 export function FlightHud() {
   useFlightControls();
+  const { t } = useI18n();
+  const training = useSimStore(s => !!s.rendezvous);
   const [hideBall, setHideBall] = useState(() => useGameStore.getState().rendezvousTraining);
   const map = useGameStore((s) => s.cameraMode === 'map');
   return (
     <div className="relative flex h-full flex-col gap-3 p-3" data-testid="flight-hud">
       <TopBar />
-      <div className="flex min-h-0 flex-1 items-stretch justify-between gap-3">
+      <div data-panel-area className="flex min-h-0 flex-1 items-stretch justify-between gap-3">
         <div className="scroll-thin pointer-events-auto max-h-full self-start overflow-y-auto rounded-lg">
-          {map && <MapOverlay />}
-          <TelemetryPanel />
+          {map && <Movable id="orbit" title={t('轨道地图', 'Orbit map')}><MapOverlay /></Movable>}
+          <Movable id="telemetry" title={t('遥测', 'Telemetry')}><TelemetryPanel /></Movable>
         </div>
         <div className="pointer-events-none relative flex min-w-0 flex-1 flex-col items-center justify-between">
           <FlightFeed />
           <div className={map && hideBall ? 'hidden' : 'contents'}><NavBall /></div>
         </div>
         <div className="scroll-thin pointer-events-auto flex max-h-full flex-col gap-3 self-start overflow-y-auto rounded-lg">
-          {map && <MapViewBar hideBall={hideBall} onToggleBall={() => setHideBall(!hideBall)} />}
-          {map && <RendezvousPanel />}
-          <VehiclePanel />
-          <ThermalPanel />
+          {map && <Movable id="views" title={t('辅助视野', 'Map views')}><MapViewBar hideBall={hideBall} onToggleBall={() => setHideBall(!hideBall)} /></Movable>}
+          {map && training && <Movable id="station" title={t('相对导航', 'Relative navigation')}><RendezvousPanel /></Movable>}
+          <Movable id="vehicle" title={t('飞行器', 'Vehicle')}><VehiclePanel /></Movable>
+          <Movable id="thermal" title={t('热防护', 'Thermal')}><ThermalPanel /></Movable>
         </div>
       </div>
       <ControlBar />

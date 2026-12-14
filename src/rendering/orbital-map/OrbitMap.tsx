@@ -223,7 +223,7 @@ export function OrbitMap() {
         out[offset+2] = -(curve.points[i*3+1]! - camera.y);
       }, visibility);
     };
-    const node = simRuntime.snapshots.latest?.maneuver;
+    const node = useSimStore.getState().preview ?? simRuntime.snapshots.latest?.maneuver;
     if (node) {
       drawOrbit(planned, node.after.position, node.after.velocity);
       placeMarker(maneuverMarker.current, node.position);
