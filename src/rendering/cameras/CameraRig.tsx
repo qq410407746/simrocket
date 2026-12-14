@@ -170,6 +170,11 @@ export function CameraRig() {
     if (paramsConfig.current !== config) {
       paramsConfig.current = config;
       params.current = initialParams(frameState.vehicleHeight, frameState.sitePosition, focus, size.height);
+      if (config?.vehicle.id === 'soyuz-ms-25' && config.initialState) {
+        // 直接从轨道开始时，斜看飞船，避免视线沿太阳翼方向。
+        params.current.chase.elevation = 34 * DEG;
+        params.current.chase.azimuth = 123 * DEG;
+      }
       transition.current = null;
       lastPose.current = null;
     }

@@ -23,10 +23,11 @@ test('知识库：十一个条目（含轨道之星）、计算器、相关条�
   await expect(page.getByTestId('rocket-eq-result')).toHaveText(`${Math.round(300 * 9.80665 * Math.log(2)).toLocaleString('en-US')} m/s`);
   await page.getByTestId('rocket-eq-mf').fill('150');
   await expect(page.getByTestId('rocket-eq-result')).toHaveText('—');
-  // 游戏里三种火箭的理想 Δv
+  // 游戏里四种构型的理想 Δv
   const table = page.getByTestId('wiki-vehicle-table');
-  await expect(table.locator('tbody tr')).toHaveCount(3);
+  await expect(table.locator('tbody tr')).toHaveCount(4);
   await expect(table).toContainText('联盟-2.1a');
+  await expect(table).toContainText('联盟号 MS-25');
 
   // 宇宙速度
   await page.getByTestId('wiki-cosmic-velocities').click();

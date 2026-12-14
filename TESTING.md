@@ -485,3 +485,7 @@ rocketLayout.test.ts 检查四片尾翼、四个内倾头锥与芯级相切、�
 ## 2026-12-14 飞行布局与机动试调
 
 运行 `npm run test:e2e -- --trace off --grep '拖动锁定|空间站交会练习|暂停时规划|language selector|辅助视野|内置火箭试飞'`。检查拖动、锁定、刷新恢复、布局复位、两轴增量合成与撤销、原节点与试调曲线隔离、语言和内置型号的遥测回看。设计室、图纸存储与模块组合的测试随功能移除。
+
+## 2026-12-14 同步转移轨道与联盟号 MS-25
+
+geoFlight.test.ts 从发射台分别飞完 GTO 与 GEO。missions.test.ts 检查跳过停泊轨道、错误圆轨道、未确认精度与保持计时。analysis.test.ts 核对飞船质量和两种联盟构型的质量差。missionFlights.test.ts 用载人轨道任务标准检查 MS-25 起飞、入轨和返回，游戏内该任务仍使用原型号。浏览器回归运行 `npm run test:e2e -- --trace off --grep '独立 GTO|联盟号 MS-25|知识库：十一个|all nine mission|任务菜单：默认'`。浏览器仅验证 GTO 入口和点火，完整飞行由单元测试覆盖。

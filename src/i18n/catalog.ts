@@ -174,6 +174,27 @@ const ENGLISH_MISSIONS: Readonly<Record<string, MissionPresentation>> = {
       'When periapsis is above 150 km and inclination is within 90° ± 3°, press X to shut down and hold for 10 seconds.',
     ],
   },
+  'gto-injection': {
+    title: 'Geostationary Transfer Orbit Injection',
+    summary: 'Launch into a low parking orbit and restart Centaur to raise apoapsis to synchronous altitude.',
+    briefing: [
+      'Launch Atlas V 401 east from Cape Canaveral. Wait for parking orbit confirmation before restarting Centaur.',
+      'Burn prograde near periapsis to raise the opposite side of the orbit. A GTO reaches synchronous altitude at apoapsis while periapsis stays close to Earth.',
+      'Aim for an apoapsis of about 35,793 km (±1,000 km) and periapsis of 100–1,000 km. Coast for ten seconds. No circularization or deployment is required.',
+    ],
+    objectives: { parking: 'Establish a parking orbit', gto: 'Inject into geostationary transfer orbit' },
+    scoring: {
+      objectives: { label: 'Transfer', note: 'Confirm the parking orbit and then the transfer orbit.' },
+      accuracy: { label: 'Apoapsis accuracy', note: 'Full marks within 100 km of synchronous altitude.' },
+      load: { label: 'Peak g-load', note: 'Full marks at or below 5 g.' },
+    },
+    flightPlan: [
+      'Launch east and tilt 1° at 100 m/s. Hold prograde, throttle down near 5 g, stage and jettison the fairing.',
+      'Shut down with periapsis above 150 km and wait for parking orbit confirmation.',
+      'Plan GTO injection on the map. Point at the maneuver and ignite half a burn duration early. Check apoapsis and trim prograde to about 35,793 km.',
+      'Coast for ten seconds to confirm GTO. Compare the two apsis altitudes.',
+    ],
+  },
   'geo-deployment': {
     title: 'Orbital Frontier: Geostationary Communications Satellite',
     summary: 'Atlas V 401: parking orbit → GTO → apoapsis circularization and inclination correction → satellite deployment.',

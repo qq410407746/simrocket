@@ -40,12 +40,12 @@ test('language selector translates menus and persists across a reload', async ({
   expect(problems).toEqual([]);
 });
 
-test('all eight mission briefings and in-flight guidance are available in English', async ({ page }) => {
+test('all nine mission briefings and in-flight guidance are available in English', async ({ page }) => {
   await page.goto('/');
   await page.getByTestId('language-en').click();
   await page.getByTestId('unlock-all').check();
   const missions = page.locator('[data-testid="mission-list"] button');
-  await expect(missions).toHaveCount(8);
+  await expect(missions).toHaveCount(9);
   for (const mission of await missions.all()) {
     await mission.click();
     await expect(page.getByTestId('briefing-plan')).not.toBeEmpty();

@@ -180,7 +180,7 @@ export const missionFlightHint = (
   if (!t || !mission || !state || state.status !== 'active' || t.phase !== 'flight') return generic;
   if (generic?.tone === 'warn') return generic;
 
-  if (mission.id === 'geo-deployment') {
+  if (mission.id === 'geo-deployment' || mission.id === 'gto-injection') {
     const tr = createTranslator(language);
     const current = state.objectives.find((objective) => objective.status === 'pending')?.id;
     if (current === 'gto') return { text: tr('打开地图规划 GTO 注入；按半燃烧时长提前点火，远地点约35793 km后关机，保持十秒确认。', 'Open the map and plan the GTO injection. Ignite half the burn time early, shut down at an apoapsis of about 35,793 km, and hold for ten seconds to confirm.'), tone: 'info' };

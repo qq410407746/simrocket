@@ -137,6 +137,8 @@ const engineBayLength = (stage: StageDefinition): number => {
   return Math.min(stage.geometry.length * 0.3, exitRadius * 2.2 + 0.6);
 };
 
+export const MS_ORBITAL_LENGTH = 2.98;
+
 const buildStage = (vehicle: VehicleDefinition, index: number, baseY: number): RocketSection => {
   const stage = vehicle.stages[index] as StageDefinition;
   const above = vehicle.stages[index + 1];
@@ -174,6 +176,31 @@ const buildStage = (vehicle: VehicleDefinition, index: number, baseY: number): R
     // 推力锥与贮箱底
     parts.push({ kind: 'lathe', profile: [[nozzleRadius * 0.34, 0.04 + nozzleLength], [radius * 0.55, bay - 0.02], [radius * 0.98, bay]], material: 'metal' });
     bodyStart = bay;
+  }
+
+  if (stage.id === 'ms-25-service') {
+    // 物理仍将两端舱段合并分离。绘制时给中间的返回舱留出位置。
+    const service = length - MS_ORBITAL_LENGTH;
+    const gap = vehicle.payload.geometry.length;
+    const front = service + gap;
+    parts.push(
+      cylinder(radius, bodyStart, service * 0.52, 'paint'),
+      cylinder(radius * 1.01, service * 0.45, service * 0.51, 'metal'),
+      { kind: 'lathe', material: 'olive', profile: [[radius, service * 0.52], [1.08, service * 0.68], [1.08, service]] },
+      cylinder(1.09, service - 0.12, service, 'alloy'),
+      { kind: 'lathe', material: 'olive', profile: [
+        [0.38, front], [0.72, front + 0.18], [1.04, front + 0.57], [1.12, front + 1],
+        [1.12, front + 1.58], [1.02, front + 1.94], [0.74, front + 2.27], [0.48, front + 2.43],
+      ] },
+      cylinder(1.13, front + 1.3, front + 1.36, 'alloy'),
+      cylinder(0.48, front + 2.43, front + 2.71, 'dark'),
+      cylinder(0.54, front + 2.68, front + 2.77, 'metal'),
+      { kind: 'lathe', material: 'dark', profile: [[0.54, front + 2.77], [0.08, front + 2.77], [0.08, front + MS_ORBITAL_LENGTH], [0, front + MS_ORBITAL_LENGTH]] },
+    );
+    for (const side of [-1, 1]) {
+      parts.push({ kind: 'box', center: [side * 1.4, 0.96, 0], size: [0.32, 0.3, 0.3], material: 'alloy' });
+    }
+    return { id: stage.id, kind: 'stage', stageIndex: index, half: 0, unit: 0, offsetX: 0, offsetZ: 0, baseY, length, overhang: gap, parts, plumes };
   }
 
   const bandHeight = above ? Math.min(length * 0.035, 0.9) : 0;

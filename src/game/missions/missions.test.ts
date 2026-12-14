@@ -401,6 +401,7 @@ describe('任务进度与解锁', () => {
       'first-orbit',
       'crew-return',
       'inclined-orbit',
+      'gto-injection',
       'geo-deployment',
     ]);
     expect(completedCount(MISSION_CATALOG, progress)).toBe(3);
@@ -708,6 +709,23 @@ describe('任务目录的自洽性', () => {
 
 describe('高级任务的顺序与连续确认', () => {
   const geo = mission('geo-deployment');
+
+  it('独立 GTO 不能跳过停泊轨道，圆轨道不算转移，未完成时不计远地点精度', () => {
+    const transfer = mission('gto-injection');
+    const ellipse = withOrbit({ periapsisAltitude: 200_000, apoapsisAltitude: 35_793_000 });
+    const circle = withOrbit({ periapsisAltitude: 35_793_000, apoapsisAltitude: 35_793_000 });
+    const sample = (time: number, orbit = ellipse) => input(at(time, { orbit }));
+    let state = feed(transfer, createMissionState(transfer), [sample(10), sample(20)]);
+    expect(state.objectives.map(o => o.status)).toEqual(['pending', 'pending']);
+    state = feed(transfer, state, [input(at(30)), input(at(40)), sample(50, circle), sample(60, circle)]);
+    expect(state.objectives.map(o => o.status)).toEqual(['done', 'pending']);
+    expect(missionMetrics(transfer, state, sample(60, circle))['gto-error']).toBeNull();
+    state = feed(transfer, state, [sample(70), sample(79)]);
+    expect(state.status).toBe('active');
+    state = updateMission(transfer, state, sample(80));
+    expect(state.status).toBe('success');
+    expect(missionMetrics(transfer, state, sample(80))['gto-error']).toBeLessThan(1000);
+  });
   it('NaN 不能满足轨道条件；采样之间的短点火会重新开始十秒确认', () => {
     const first = mission('first-orbit');
     expect(orbitMeets(withOrbit({ periapsisAltitude: NaN }), missionOrbitRequirement(first)!)).toBe(false);

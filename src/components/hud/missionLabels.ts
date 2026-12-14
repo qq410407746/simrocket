@@ -22,7 +22,7 @@ import { failureTitle } from './thermalLabels';
 const km = (meters: number, digits = 0): string => formatNumber(meters / 1000, digits);
 const deg = (radians: number, digits = 1): string => formatNumber(radians * RAD2DEG, digits);
 
-export const CATEGORY_LABEL: Record<MissionCategory, string> = { suborbital: '亚轨道', orbital: '近地轨道', return: '返回', advanced: 'Advanced orbit' };
+export const CATEGORY_LABEL: Record<MissionCategory, string> = { suborbital: '亚轨道', orbital: '近地轨道', return: '返回', advanced: '高级轨道' };
 
 export const categoryLabel = (category: MissionCategory, language: Language = 'zh'): string =>
   createTranslator(language)(CATEGORY_LABEL[category], { suborbital: 'Suborbital', orbital: 'Low Earth orbit', return: 'Return', advanced: 'Advanced orbit' }[category]);
@@ -122,6 +122,7 @@ export const metricText = (metric: MetricId | null, value: number | null): strin
   switch (metric) {
     case 'max-g':
       return `${formatNumber(value, 1)} g`;
+    case 'gto-error':
     case 'orbit-spread':
     case 'max-altitude':
     case 'downrange':

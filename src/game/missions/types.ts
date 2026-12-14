@@ -57,6 +57,7 @@ export type MetricId =
   | 'max-altitude'
   /** 落点到发射场的地面距离 [m]。 */
   | 'downrange'
+  | 'gto-error'
   | 'period-error'
   | 'longitude-span';
 

@@ -10,6 +10,8 @@
  *   - 轨道目标要求"关机后连续满足一段时间"，持续性的状态不会被错过；
  *   - 着陆 / 损毁来自飞行结果（outcome），它一旦出现就不再变化。
  */
+import { EARTH } from '../physics/constants';
+import { SYNCHRONOUS_RADIUS } from '../physics/orbital/advanced';
 import type { FlightOutcome, FlightStats } from '../simulation/types';
 import type { OrbitTelemetry, Telemetry } from '../telemetry/telemetry';
 import type {
@@ -106,7 +108,7 @@ export const updateMission = (mission: MissionDefinition, state: MissionState, i
   const orbitDefinition = mission.objectives[orbitIndex];
   const orbitSpec = orbitDefinition?.spec;
   const orbitPending = orbitIndex >= 0;
-  const sequential = mission.objectives.some((o) => o.spec.kind === 'synchronous');
+  const sequential = mission.objectives.some((o) => o.spec.kind === 'synchronous') || mission.objectives.filter(o => o.spec.kind === 'orbit').length > 1;
   const previousDone = !sequential || state.objectives.slice(0, orbitIndex).every((o) => o.status === 'done');
   let orbitHoldSince = state.orbitObjectiveId && state.orbitObjectiveId !== orbitDefinition?.id ? null : state.orbitHoldSince;
   if (orbitHoldSince !== null && (telemetry.lastOrbitChangeTime ?? 0) > orbitHoldSince) orbitHoldSince = null;
@@ -206,6 +208,7 @@ export const missionMetrics = (mission: MissionDefinition, state: MissionState, 
   const target = orbitSpecOf(mission)?.inclination?.target ?? null;
   const landed = outcome?.kind === 'landed';
   return {
+    'gto-error': orbit && state.orbitObjectiveId === 'gto' && state.objectives.some(o => o.id === 'gto' && o.status === 'done') ? Math.abs(orbit.apoapsisAltitude - (SYNCHRONOUS_RADIUS - EARTH.RADIUS)) : null,
     'period-error': telemetry.synchronous?.periodError ?? null,
     'longitude-span': telemetry.synchronous?.longitudeSpan ?? null,
     'max-g': stats.maxGLoad,

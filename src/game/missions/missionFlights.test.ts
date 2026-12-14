@@ -287,6 +287,14 @@ describe('返回任务（联盟 MS）', () => {
     expect(flight.sim.flightOutcome?.cause).toMatch(/thermal/);
   });
 
+  it('自由飞行的联盟号 MS-25 按载人任务标准从拜科努尔入轨并返回', () => {
+    const mission = { ...missionOf('orbital-flight'), vehicleId: 'soyuz-ms-25' };
+    const pilot = orbitalPilot(mission.id, {}, { entry: 'trim', jettisonShield: true });
+    const flight = flyMission(mission, getVehicleOrDefault(mission.vehicleId), siteOf(mission), pilot);
+    expect(flight.state.status).toBe('success');
+    expect(flight.sim.flightOutcome?.kind).toBe('landed');
+  }, 30_000);
+
   it('载人轨道飞行：从拜科努尔起飞、入轨确认、离轨、配平再入、开伞着陆——完整的任务流程', () => {
     const flight = fly('orbital-flight', orbitalPilot('orbital-flight', {}, { entry: 'trim', jettisonShield: true }));
     expect(flight.state.status).toBe('success');

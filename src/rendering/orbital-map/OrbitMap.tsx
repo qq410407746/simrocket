@@ -252,7 +252,7 @@ export function OrbitMap() {
     if (objective?.spec.kind === 'orbit' || objective?.spec.kind === 'synchronous') {
       const spec = objective.spec;
       const rp = spec.kind === 'synchronous' ? SYNCHRONOUS_RADIUS : EARTH.RADIUS + spec.minPeriapsis;
-      const ra = spec.kind === 'synchronous' ? SYNCHRONOUS_RADIUS : EARTH.RADIUS + (spec.minApoapsis ?? spec.minPeriapsis);
+      const ra = spec.kind === 'synchronous' ? SYNCHRONOUS_RADIUS : EARTH.RADIUS + (spec.minApoapsis === undefined ? spec.minPeriapsis : (spec.minApoapsis + spec.maxApoapsis) / 2);
       const e = (ra-rp)/(ra+rp);
       const state = stateFromElements({semiLatusRectum:2*rp*ra/(rp+ra),eccentricity:e,
         inclination:spec.kind === 'synchronous' ? 0 : (spec.inclination?.target ?? elements.inclination),

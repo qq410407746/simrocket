@@ -310,7 +310,7 @@ export function MainMenu() {
             />
           </label>
           <p className="text-[10px] leading-relaxed text-ink-faint">
-            {t('开发阶段 7 / 7 · 八个任务，含同步通信卫星部署。', 'Development phase 7 / 7 · Eight missions including GEO satellite deployment.')}
+            {t('开发阶段 7 / 7 · 九个任务，含 GTO 注入与同步通信卫星部署。', 'Development phase 7 / 7 · Nine missions including GTO injection and GEO satellite deployment.')}
           </p>
         </footer>
       </div>

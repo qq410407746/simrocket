@@ -33,7 +33,7 @@ Unlock new missions and technology ← Mission evaluation ← Return or keep fly
 | Missions with specified orbits (specified inclination, polar orbit) | [Implemented] See the mission list in section 3 |
 | GTO / GEO missions, manoeuvre-node planning | [Implemented] |
 | Re-entry and return (thermal protection, parachutes) | [Implemented] De-orbit, separate the propulsion stage, re-enter with the shield forward (ballistic or trimmed), deploy the parachute and land; every wrong action has its own physical consequence |
-| Choose a mission, mission evaluation, unlock the next mission | [Implemented] Eight missions; grades S / A / B / C / F; progress saved |
+| Choose a mission, mission evaluation, unlock the next mission | [Implemented] Nine missions; grades S / A / B / C / F; progress saved |
 | Choosing the rocket and setting launch parameters in mission mode | [Not implemented] The rocket and launch site of each mission are fixed; free choice is in "Free flight" |
 | Unlock technology | [Planned] There is no part tech tree |
 
@@ -41,7 +41,7 @@ Unlock new missions and technology ← Mission evaluation ← Return or keep fly
 
 | Mode | Contents | Status |
 | --- | --- | --- |
-| Mission mode | Complete missions in order and get scored, gradually unlocking later missions | [Implemented] Eight missions |
+| Mission mode | Complete missions in order and get scored, gradually unlocking later missions | [Implemented] Nine missions |
 | Sandbox mode ("Free flight") | Freely choose rocket, launch site and starting point, with no objectives or scoring | [Implemented]; customising launch time, payload and target orbit is planned |
 | Tutorial mode | Automatic launch guidance, gravity turn, reaching orbit, explanation of orbital parameters, re-entry teaching, failure analysis | [Partly implemented] There is no separate tutorial mode or automatic launch guidance; teaching content is placed in mission mode as mission briefings, flight steps and operation hints |
 
@@ -56,7 +56,8 @@ Unlock new missions and technology ← Mission evaluation ← Return or keep fly
 | 5 | Crewed orbital flight | Soyuz-2.1a / Baikonur | Reach orbit and confirm, then return and land | Mission 4 |
 | 6 | Orbit at a given inclination | Soyuz-2.1a / Baikonur | Same as mission 3, plus inclination 51.6° ± 2° (the orbital plane of the International Space Station) | Mission 3 |
 | 7 | Polar orbit | Atlas V 401 / Vandenberg | Same as mission 3, plus inclination 90° ± 3° | Mission 6 |
-| 8 | Synchronous communications satellite | Atlas V 401 / Cape Canaveral | Parking orbit → GTO → GEO → deployment → GEO after deployment | Mission 3 |
+| 8 | Geostationary transfer orbit injection | Atlas V 401 / Cape Canaveral | Parking orbit → GTO | Mission 3 |
+| 9 | Synchronous communications satellite | Atlas V 401 / Cape Canaveral | Parking orbit → GTO → GEO → deployment → GEO after deployment | Mission 3 |
 
 Each mission teaches one new thing: vertical flight and recovery → timing and trajectory of tilting → gravity turn and reaching orbit → de-orbit and re-entry → chaining them together →
 launch azimuth → cancelling the Earth's rotation.
@@ -100,6 +101,7 @@ changing rocket and launch site in mission mode.
 | Rocket | Configuration | Role |
 | --- | --- | --- |
 | Mercury-Redstone | Single stage (A-7, constant thrust) + Mercury capsule | Suborbital: breaking the Kármán line, ballistic flight and re-entry training |
+| Soyuz MS-25 | Soyuz-2.1a with a three-seat spacecraft | Free flight, about 7,152 kg at launch for the spacecraft alone |
 | Soyuz-2.1a | Four parallel boosters + core stage + third stage + Soyuz MS crewed spacecraft (service module and orbital module + descent capsule) | Crewed low-Earth-orbit missions |
 | Atlas V 401 | RD-180 core stage (throttleable 47–100%) + Centaur upper stage + 4 m fairing + communications satellite | Polar orbit, geosynchronous transfer orbit and geostationary orbit |
 
