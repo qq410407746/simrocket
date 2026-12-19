@@ -434,3 +434,7 @@ step()
 EpochPicker 以 UTC 解析日期。gameStore 持久化 customEpoch（儒略日，null 表示发射场默认时刻），读取存档和构造配置时校验。每次进入飞行都会新建模拟会话，避免主菜单等待消耗模拟时间。轨道初始状态与训练目标共用历元。飞行日志的记录日期仍是现实时间。
 
 FlightTimeline 组合最近 30 条事件、遥测、已保存节点和落点预测，telemetry/timeline.ts 负责排序与过滤。建议点火与机动面板共用满推力时长估计。TrimLab 只读载人舱几何数据，滑块状态留在知识库。
+
+### 末段交会物理接口
+
+data/iss.ts 给出独立的初始状态。physics/orbital/docking.ts 计算随动接口读数、平移反馈和捕获许可。Simulation 每物理步更新，禁用解析快进、主机点火和分级。SimulationHost 通过 dock 指令接收操作并在终态暂停。快照携带稳定计时、接触数据与耗量，界面采样不会决定捕获。

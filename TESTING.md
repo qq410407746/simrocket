@@ -493,3 +493,7 @@ geoFlight.test.ts 从发射台分别飞完 GTO 与 GEO。missions.test.ts 检查
 ## 2026-12-14 飞行时间表与飞行课堂
 
 timeline.test.ts 检查闰日、历元边界、轨道初态与预报排序过滤。schedule.spec.ts 检查 UTC 跨日、设置保存与重置、训练站最近点、已保存节点和点火建议。wiki.spec.ts 覆盖全部 15 篇、双语与配平实验。missionFlights.test.ts 的返回任务分别验证配平和逆行的过载范围。浏览器命令为 `npm run test:e2e -- --trace off --grep '出发时间跨菜单|知识库配平|知识库：十五|任务菜单：默认|暂停时规划|空间站交会练习|all nine mission'`。
+
+### 国际空间站
+
+运行 `npx vitest run src/game/simulation/docking.test.ts` 验证轨道倾角、连续伴飞、撤离、速度和角度限制、质量消耗、接触终态与重开。

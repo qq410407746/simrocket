@@ -91,6 +91,7 @@ export const deriveOrbit = (position: Vec3, velocity: Vec3): OrbitTelemetry => {
 
 export interface Telemetry {
   readonly synchronous?: ReturnType<typeof synchronousDiagnostics>;
+  readonly docking?: SimSnapshot['docking'];
   readonly satelliteDeployedAt?: number | null;
   readonly lastOrbitChangeTime?: number;
   readonly simTime: number;
@@ -208,6 +209,7 @@ export const deriveTelemetry = (snapshot: SimSnapshot, config: SimulationConfig)
 
   return {
     synchronous: vehicle.phase === 'flight' ? synchronousDiagnostics(position, velocity) : undefined,
+    docking: snapshot.docking,
     satelliteDeployedAt: snapshot.satelliteDeployedAt ?? null,
     lastOrbitChangeTime: snapshot.lastOrbitChangeTime,
     simTime: snapshot.simTime,

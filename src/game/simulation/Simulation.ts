@@ -58,6 +58,7 @@ import { gravityAcceleration } from '../physics/gravity/pointMass';
 import { type AccelerationFn, type MutableVec3, Rk4Integrator } from '../physics/integration/rk4';
 import { type Quat, fromAxisAngle, isFiniteQuat, multiply, rotate } from '../physics/math/quat';
 import { type Vec3, UNIT_Z, addScaled, cross, dot, isFiniteVec3, length, normalize, sub, vec3 } from '../physics/math/vec3';
+import { advanceDock, dockCommand, dockEnded, measureDock, translation, type DockCommand, type DockState } from '../physics/orbital/docking';
 import { targetAt } from '../physics/orbital/rendezvous';
 import { propagateKepler } from '../physics/orbital/kepler';
 import { vacuumCoastWindow, planManeuver, type ManeuverNode, type ManeuverPlan } from '../physics/orbital/advanced';
@@ -275,6 +276,7 @@ const decimateTrajectory = (
  * 使用标量运算并复用对象——它被 RK4 每步调用四次。
  */
 class VehicleForceModel {
+  translation = vec3(0, 0, 0);
   /** 当前节流下的真空总推力 τ·F_vac·N [N]；发动机不工作时为 0。 */
   thrustVacuum = 0;
   /** 喷管出口总面积 [m²]。 */
@@ -366,9 +368,9 @@ class VehicleForceModel {
   readonly acceleration: AccelerationFn = (t, r, v, out) => {
     this.evaluate(r, v);
     const mass = this.mass0 - this.massFlow * (t - this.t0);
-    out.x = this.gx + (this.thrust * this.noseX + this.aeroX) / mass;
-    out.y = this.gy + (this.thrust * this.noseY + this.aeroY) / mass;
-    out.z = this.gz + (this.thrust * this.noseZ + this.aeroZ) / mass;
+    out.x = this.gx + this.translation.x + (this.thrust * this.noseX + this.aeroX) / mass;
+    out.y = this.gy + this.translation.y + (this.thrust * this.noseY + this.aeroY) / mass;
+    out.z = this.gz + this.translation.z + (this.thrust * this.noseZ + this.aeroZ) / mass;
   };
 }
 
@@ -457,6 +459,7 @@ export class Simulation {
   get maneuverState() { return this.maneuver ? structuredClone(this.maneuver) : null; }
   get deployedAt() { return this.satelliteDeployedAt; }
   setManeuver(node: ManeuverNode | null): void {
+    if (this.docking) return;
     if (node === null) { this.maneuver = null; if (this.attitudeMode === 'maneuver') this.attitudeMode = 'manual'; return; }
     if (this.phase !== 'flight' || this.throttle > 0) return;
     const plan = planManeuver(this.r, this.v, this.time, node);
@@ -518,6 +521,7 @@ export class Simulation {
     return Math.max(120, duration / 2 + 60);
   }
   private canCoast(): boolean {
+    if (this.docking) return false;
     if (this.phase !== 'flight' || this.debris.length > 0 || this.throttle > 0 || this.parachuteArea > 0 || this.attitudeMode === 'trim') return false;
     if (this.attitudeInput.pitch || this.attitudeInput.yaw || this.attitudeInput.roll || length(this.omega) > 0.002) return false;
     const target = this.attitudeMode === 'maneuver' && this.maneuver ? normalize(this.maneuver.remaining) : pointingDirection(this.attitudeMode, this.r, this.v);
@@ -631,6 +635,37 @@ export class Simulation {
     this.stats.maxSurfaceTemperature = this.ambientTemperature;
     this.updatePadDiagnostics(0, 0, 0);
     if (config.initialState) this.startInFlight(config.initialState);
+    if (this.targetEpoch?.id === 'iss') {
+      if (this.phase !== 'flight' || this.vehicle.stages[lowestAttachedStage(this.cfg)]?.id !== 'ms-25-service') {
+        throw new Error('对接任务需要完整的联盟号 MS-25 在轨构型');
+      }
+      this.docking = { ...this.readDock(), mode: 'waiting', held: 0, cleared: false, used: 0 };
+    }
+  }
+
+  docking: DockState | null = null;
+
+  private readDock() {
+    return measureDock(this.targetState!, this.r, this.v, this.attitude, this.omega, this.height - this.centerOfMassHeight);
+  }
+
+  commandDock(command: DockCommand): void {
+    if (this.docking) this.docking = dockCommand(this.docking, command);
+  }
+
+  /** 教学用平移喷气，等效排气速度沿用服务舱，耗量按火箭方程扣除。 */
+  private translateDock(): void {
+    const d = this.docking!;
+    const a = translation(d, this.targetState!);
+    const index = lowestAttachedStage(this.cfg);
+    const tank = this.cfg.stages[index]!;
+    const ve = this.vehicle.stages[index]!.engine.ispVacuum * STANDARD_GRAVITY;
+    const required = -this.mass * Math.expm1(-length(a) * this.dt / ve);
+    const used = Math.min(tank.propellantMass, required);
+    this.forces.translation = required > used ? vec3(0, 0, 0) : a;
+    tank.propellantMass -= used;
+    this.refreshMass();
+    this.docking = { ...d, used: d.used + used };
   }
 
   /** 跳过发射台，直接以给定状态进入自由飞行（发动机关闭，节流指令为 0）。 */
@@ -703,6 +738,7 @@ export class Simulation {
    * 步长固定，倍率不影响积分精度；限制的目的是保证玩家来得及操作、关键过程不被一闪而过。
    */
   get maxTimeWarp(): TimeWarp {
+    if (this.docking) return this.docking.gap < 2 ? 2 : 10;
     const steering = this.attitudeInput.pitch !== 0 || this.attitudeInput.yaw !== 0 || this.attitudeInput.roll !== 0;
     if (this.phase === 'prelaunch') return this.ignited && this.throttle > 0 ? WARP_LIMIT_POWERED : WARP_LIMIT_NONE;
     if (this.phase !== 'flight') return WARP_LIMIT_NONE;
@@ -798,6 +834,7 @@ export class Simulation {
 
   /** 节流指令 [0, 1]。无效数值被忽略。 */
   setThrottle(throttle: number): void {
+    if (this.docking) return;
     if (Number.isFinite(throttle)) {
       this.pulseEndStep = null;
       this.throttle = clamp01(throttle);
@@ -806,6 +843,7 @@ export class Simulation {
 
   /** 玩家主动触发的短脉冲，按物理时间关机，不依赖界面刷新率。 */
   pulseBurn(duration: number): void {
+    if (this.docking) return;
     if (!Number.isFinite(duration) || duration <= 0 || duration > 1 || this.phase !== 'flight' || this.throttle > 0) return;
     const propulsion = activePropulsion(this.vehicle, this.cfg);
     if (!propulsion || propulsion.propellantMass <= 0) return;
@@ -844,6 +882,7 @@ export class Simulation {
    *   飞行中，其余情况 → 分离当前最低一级，并点燃它上面的推进级。
    */
   stage(): void {
+    if (this.docking) return;
     if (this.pulseEndStep !== null) this.setThrottle(0);
     if (this.phase === 'prelaunch') {
       if (!this.ignited) {
@@ -982,12 +1021,20 @@ export class Simulation {
 
   /** 推进一个固定物理步。 */
   step(): void {
+    if (this.docking) {
+      if (dockEnded(this.docking.mode)) return;
+      this.translateDock();
+    }
     this.analyticCoast = false;
     this.analyticSince = null;
     const t0 = this.time;
     this.stepCount += 1;
     if (this.phase === 'prelaunch') this.stepOnPad(t0);
     else if (this.phase === 'flight') this.stepFlight(t0);
+    if (this.docking) {
+      const fuel = this.cfg.stages[lowestAttachedStage(this.cfg)]!.propellantMass;
+      this.docking = advanceDock(this.docking, this.readDock(), this.dt, fuel);
+    }
     if (this.debris.length > 0) this.stepDebris(t0);
     if (this.pulseEndStep !== null && this.stepCount >= this.pulseEndStep) this.setThrottle(0);
   }
@@ -1133,9 +1180,9 @@ export class Simulation {
     const lift = Math.sqrt(Math.max(0, aeroSquared - drag * drag));
     const q = dynamicPressure(fm.atmosphere.density, fm.airspeed);
     this.specificForce = vec3(
-      (fm.thrust * nose.x + fm.aeroX) / this.mass,
-      (fm.thrust * nose.y + fm.aeroY) / this.mass,
-      (fm.thrust * nose.z + fm.aeroZ) / this.mass,
+      (fm.thrust * nose.x + fm.aeroX) / this.mass + fm.translation.x,
+      (fm.thrust * nose.y + fm.aeroY) / this.mass + fm.translation.y,
+      (fm.thrust * nose.z + fm.aeroZ) / this.mass + fm.translation.z,
     );
     this.diagnostics = {
       thrust: fm.thrust,

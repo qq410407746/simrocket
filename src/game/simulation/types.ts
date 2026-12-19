@@ -4,6 +4,7 @@
  * 这是物理线程（Web Worker）与主线程之间唯一的接口。全部是纯数据，
  * 可结构化克隆；主线程只读快照，永远不直接修改物理状态。
  */
+import type { DockCommand, DockState } from '../physics/orbital/docking';
 import type { OrbitTarget } from '../physics/orbital/rendezvous';
 import type { ManeuverPlan, ManeuverNode } from '../physics/orbital/advanced';
 import type { AttitudeInput } from '../physics/attitude/attitude';
@@ -221,6 +222,7 @@ export interface SimSnapshot {
   readonly outcome: FlightOutcome | null;
   readonly debris: readonly DebrisState[];
   /** 目标与主飞船共享 simTime，独立于分离体。 */
+  readonly docking?: DockState | null;
   readonly target?: OrbitTarget | null;
   readonly maneuver?: (ManeuverPlan & { readonly remaining: Vec3 }) | null;
   readonly satelliteDeployedAt?: number | null;
@@ -253,6 +255,7 @@ export type SimCommand =
   /** 配平再入的倾侧角指令 [rad]：0 为升力向上，正值向右，π 为升力向下。 */
   | { readonly type: 'setBankAngle'; readonly angle: number }
   | { readonly type: 'setManeuver'; readonly node: ManeuverNode | null }
+  | { readonly type: 'dock'; readonly command: DockCommand }
   | { readonly type: 'deploySatellite' }
   | { readonly type: 'pulseBurn'; readonly duration: number }
   | { readonly type: 'dispose' };
