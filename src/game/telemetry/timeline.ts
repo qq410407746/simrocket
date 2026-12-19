@@ -11,18 +11,19 @@ export function burnDuration(mass: number, deltaV: number, propulsion: ActivePro
   return mass * -Math.expm1(-deltaV / ve) / flow;
 }
 
-type EventKind = 'apoapsis' | 'periapsis' | 'ignite' | 'node' | 'impact' | 'approach';
+type EventKind = 'apoapsis' | 'periapsis' | 'ignite' | 'node' | 'impact' | 'approach' | 'departure' | 'match' | 'arrival';
 interface Forecast {
   now: number;
   orbit: Pick<OrbitTelemetry, 'timeToApoapsis' | 'timeToPeriapsis' | 'periapsisAltitude'> | null;
   impact?: number;
   approach?: number;
+  transfer?: SimSnapshot['transfer'];
   node?: number;
   ignition?: number;
 }
 
 /** 输入与结果均以模拟起点为零。滑行预报不假定计划中的机动会执行。 */
-export function upcoming({ now, orbit, impact, approach, node, ignition }: Forecast) {
+export function upcoming({ now, orbit, impact, approach, node, ignition, transfer }: Forecast) {
   const rows: { kind: EventKind; time: number }[] = [];
   const add = (kind: EventKind, time?: number) => {
     if (time !== undefined && Number.isFinite(time) && time >= now &&
@@ -34,6 +35,9 @@ export function upcoming({ now, orbit, impact, approach, node, ignition }: Forec
   add('node', node);
   add('approach', approach);
   add('impact', impact);
+  add('departure', transfer?.start);
+  add('match', transfer?.match);
+  add('arrival', transfer?.arrival);
   return rows.sort((a, b) => a.time - b.time);
 }
 

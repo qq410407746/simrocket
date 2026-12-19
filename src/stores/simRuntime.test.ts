@@ -17,6 +17,17 @@ class TestWorker {
 }
 afterEach(() => { vi.unstubAllGlobals(); TestWorker.instances = []; });
 describe('飞行会话隔离', () => {
+  it('相同 UTC 的不同发射场共享站位，普通任务不带自由飞行目标', async () => {
+    const { createSimulationConfig } = await import('./simRuntime');
+    const vehicle = getVehicleOrDefault('soyuz-ms-25');
+    const site = getLaunchSiteOrDefault('baikonur');
+    const pad = createSimulationConfig(vehicle, site);
+    const other = createSimulationConfig(vehicle, getLaunchSiteOrDefault('jiuquan'), 'orbit', false, pad.epochJulianDate);
+    expect(other.target?.id).toBe('iss');
+    expect(other.target).toEqual(pad.target);
+    expect(createSimulationConfig(vehicle, site, 'pad', false, null, 'first-orbit').target).toBeUndefined();
+  });
+
   it('重启后旧Worker的迟到消息不进入新飞行；新Worker仍接收指令', async () => {
     vi.resetModules();
     vi.stubGlobal('Worker', TestWorker);

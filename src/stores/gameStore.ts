@@ -49,7 +49,8 @@ interface GameState {
   selectVehicle: (id: string) => void;
   selectSite: (id: string) => void;
   /** 以当前选择的火箭与发射场进入自由飞行。 */
-  enterFlight: (training?: boolean) => void;
+  stationStart: 'window' | 'parking' | null;
+  enterFlight: (training?: boolean, stationStart?: 'window' | 'parking' | null) => void;
   rendezvousTraining: boolean;
   /** 开始一个任务：使用任务规定的火箭、发射场与出发点。 */
   startMission: (id: string) => void;
@@ -87,9 +88,11 @@ export const useGameStore = create<GameState>()(
         if (findLaunchSite(id)) set({ siteId: id });
       },
       rendezvousTraining: false,
-      enterFlight: (training = false) => set(state => ({
+      stationStart: null,
+      enterFlight: (training = false, stationStart = null) => set(state => ({
+        stationStart,
         launchSerial: state.launchSerial + 1,
-        screen: 'flight', cameraMode: training ? 'map' : 'chase', missionId: null, rendezvousTraining: training,
+        screen: 'flight', cameraMode: training || stationStart ? 'map' : 'chase', missionId: null, rendezvousTraining: training,
       })),
       startMission: (id) => {
         const mission = findMission(id);
@@ -98,7 +101,7 @@ export const useGameStore = create<GameState>()(
           screen: 'flight',
           cameraMode: 'chase',
           missionId: mission.id,
-          rendezvousTraining: false,
+          rendezvousTraining: false, stationStart: null,
           selectedMissionId: mission.id,
           vehicleId: mission.vehicleId,
           siteId: mission.siteId,
@@ -106,7 +109,7 @@ export const useGameStore = create<GameState>()(
           launchSerial: state.launchSerial + 1,
         }));
       },
-      returnToMenu: () => set({ screen: 'menu', missionId: null, rendezvousTraining: false }),
+      returnToMenu: () => set({ screen: 'menu', missionId: null, rendezvousTraining: false, stationStart: null }),
       setMenuTab: (menuTab) => set({ menuTab }),
       selectMission: (id) => {
         if (findMission(id)) set({ selectedMissionId: id });

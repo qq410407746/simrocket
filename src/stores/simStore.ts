@@ -22,6 +22,7 @@ interface SimState {
   /** 物理实际运行位置：Web Worker 或主线程降级。 */
   execution: SimulationExecution | null;
   telemetry: Telemetry | null;
+  trackIss: boolean;
   rendezvous: RendezvousTelemetry | null;
   paused: boolean;
   timeWarp: TimeWarp;
@@ -53,6 +54,7 @@ export const INITIAL_SIM_STATE: SimState = {
   errorMessage: null,
   execution: null,
   telemetry: null,
+  trackIss: false,
   rendezvous: null,
   paused: false,
   timeWarp: 1,

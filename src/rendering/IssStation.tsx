@@ -2,7 +2,7 @@ import { useFrame } from '@react-three/fiber';
 import { useRef } from 'react';
 import type { Group } from 'three';
 import { fromBasis } from '@/game/physics/math/quat';
-import { addScaled } from '@/game/physics/math/vec3';
+import { addScaled, distance } from '@/game/physics/math/vec3';
 import { DOCK, stationAxes } from '@/game/physics/orbital/docking';
 import { targetAt } from '@/game/physics/orbital/rendezvous';
 import { frameState, FRAME_PRIORITY } from './core/frameState';
@@ -25,7 +25,7 @@ export function IssStation() {
     const g = ref.current;
     if (!g) return;
     const { snapshot, simTime, cameraPosition, valid } = frameState;
-    const target = snapshot?.docking && snapshot.target && targetAt(snapshot.target, simTime - snapshot.simTime);
+    const target = snapshot?.target?.id === 'iss' && distance(snapshot.target.position, cameraPosition) < 50_000 && targetAt(snapshot.target, simTime - snapshot.simTime);
     g.visible = !!target && valid;
     if (!target || !valid) return;
     const { up, forward, normal } = stationAxes(target);

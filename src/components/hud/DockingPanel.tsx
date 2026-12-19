@@ -11,6 +11,7 @@ export function DockingPanel() {
   const telemetry = useSimStore(s => s.telemetry);
   const camera = useGameStore(s => s.cameraMode);
   const setCamera = useGameStore(s => s.setCameraMode);
+  const free = useGameStore(s => s.missionId === null);
   const d = telemetry?.docking;
   if (!d) return null;
   const ended = dockEnded(d.mode);
@@ -56,7 +57,7 @@ export function DockingPanel() {
       <dt>{t('平移耗量', 'Fuel used')}</dt><dd className="readout text-right">{d.used.toFixed(2)} kg</dd>
     </dl>
     <p className={'min-h-9 leading-relaxed ' + (warn ? 'text-warn' : 'text-data')} data-testid="dock-hint">{hint}</p>
-    {ended ? <HudButton testId="dock-results" onClick={() => useSimStore.setState({ resultDismissed: false })}>
+    {ended ? !free && <HudButton testId="dock-results" onClick={() => useSimStore.setState({ resultDismissed: false })}>
       {t('查看成绩', 'View results')}
     </HudButton> : <div className="grid grid-cols-2 gap-1.5">
       <HudButton testId="dock-align" active={tracking} onClick={() => simRuntime.setAttitudeMode('prograde')}>{t('对准接口','Align port')}</HudButton>
@@ -66,6 +67,10 @@ export function DockingPanel() {
       {button('brake', t('制动','Brake'))}
       {button('retreat', t('撤回 12 m','Retreat to 12 m'))}
     </div>}
+    {free && <HudButton testId="dock-leave" onClick={() => simRuntime.station('leave')}>
+      {d.mode === 'captured' ? t('脱离空间站，继续飞行', 'Undock and resume flight') : t('退出近距控制', 'Exit approach control')}
+    </HudButton>}
+    {free && d.mode === 'captured' && <p className="text-ink-dim">{t('脱离后先拉开距离，再逆行点火降低近地点，分离服务舱并配平再入。', 'Drift clear before burning retrograde, separating the service module and flying a lifting reentry.')}</p>}
     <div className="flex gap-1 border-t border-line pt-2">
       {(['chase','free','map'] as const).map((mode, i) => <HudButton key={mode} active={camera === mode} className="flex-1"
         testId={'camera-' + mode} onClick={() => setCamera(mode)}>

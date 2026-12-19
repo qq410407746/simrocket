@@ -168,6 +168,7 @@ export function CameraRig() {
     // 换了飞行器或发射场：重置机位参数，并直接切到新位置（不做过渡）。
     // （同一配置下重新开始模拟不算，以免打断正在进行的镜头过渡。）
     const config = simRuntime.config;
+    const stationView = config?.target?.id === 'training-station' || !!useGameStore.getState().stationStart;
     if (paramsConfig.current !== config) {
       paramsConfig.current = config;
       params.current = initialParams(frameState.vehicleHeight, frameState.sitePosition, focus, size.height);
@@ -207,11 +208,12 @@ export function CameraRig() {
         const { vehiclePosition: position, vehicleVelocity: velocity } = frameState;
         const current = elementsFromState(position, velocity).apoapsisRadius;
         const preview = plan ? elementsFromState(plan.after.position, plan.after.velocity).apoapsisRadius : 0;
-        if (entering || refitManeuver) actions.unshift(entering && config?.target ? 'plane' : 'fit');
+        if (entering || refitManeuver) actions.unshift(entering && stationView && config?.initialState ? 'plane' : 'fit');
         for (const action of actions) {
           if (action === 'node' && !plan) continue;
-          allParams.map = mapViewFor(action, allParams.map, position, velocity, Math.max(current, preview), plan?.position);
-          const preset = action === 'fit' || action === 'plane' || action === 'side' || action === 'north' || action === 'node' || action === 'craft';
+          const focusPoint = action === 'station' ? frameState.snapshot?.target?.position ?? position : position;
+          allParams.map = mapViewFor(action, allParams.map, focusPoint, velocity, Math.max(current, preview), plan?.position);
+          const preset = action === 'fit' || action === 'plane' || action === 'side' || action === 'north' || action === 'node' || action === 'craft' || action === 'station';
           useMapViewStore.setState({ selected: preset ? action : 'manual', action: null });
         }
         actions.length = 0;
@@ -242,6 +244,9 @@ export function CameraRig() {
 
     if (mode.current === 'menu' && !dragging.current) allParams.menu.azimuth += MENU_SPIN_RATE * Math.min(delta, 0.1);
 
+    if (wanted === 'map' && useMapViewStore.getState().selected === 'station' && frameState.snapshot?.target) {
+      Object.assign(allParams.map, inertialAnglesFromDirection(frameState.snapshot.target.position));
+    }
     let pose = computeCameraPose(baseMode(mode.current), allParams[mode.current], ctxFor(mode.current));
     const dock = frameState.snapshot?.docking;
     const station = frameState.snapshot?.target;
@@ -296,7 +301,7 @@ export function CameraRig() {
     }
     // 主点偏移：近景视角上移，轨道/菜单视角居中；切换时平滑过渡。
     // 透视投影矩阵的 [1][2] 元素为 (top + bottom)/(top − bottom)，设为 −s 即把正前方投影到 NDC y = s。
-    const mapOffset = config?.target ? TRAINING_OFFSET_Y : MAP_PRINCIPAL_OFFSET_Y;
+    const mapOffset = stationView ? TRAINING_OFFSET_Y : MAP_PRINCIPAL_OFFSET_Y;
     const wantedOffset =
       dock || mode.current === 'menu' || mode.current === 'orbit' ? 0 : mode.current === 'map' ? mapOffset : FLIGHT_PRINCIPAL_OFFSET_Y;
     principalOffset.current += (wantedOffset - principalOffset.current) * Math.min(1, delta * 3);

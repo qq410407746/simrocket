@@ -1,3 +1,4 @@
+import type { StationAction, TransferPlan } from './stationTransfer';
 /**
  * 模拟器对外的数据契约：配置、快照、指令与事件。
  *
@@ -56,6 +57,9 @@ export interface SimulationConfig {
   readonly epochJulianDate: number;
   /** 给出时跳过发射台阶段，直接以该状态进入自由飞行。 */
   readonly initialState?: InitialFlightState;
+  /** 按推荐窗口进入发射台时先暂停，等待玩家发射。 */
+  readonly windowStart?: boolean;
+  readonly freeStation?: boolean;
   /** 无动力目标在 t = 0 的地心惯性状态。 */
   readonly target?: OrbitTarget;
 }
@@ -222,6 +226,9 @@ export interface SimSnapshot {
   readonly outcome: FlightOutcome | null;
   readonly debris: readonly DebrisState[];
   /** 目标与主飞船共享 simTime，独立于分离体。 */
+  readonly stationAscent?: boolean;
+  readonly transfer?: TransferPlan | null;
+  readonly stationError?: 'vehicle' | 'orbit' | 'approach' | null;
   readonly docking?: DockState | null;
   readonly target?: OrbitTarget | null;
   readonly maneuver?: (ManeuverPlan & { readonly remaining: Vec3 }) | null;
@@ -255,6 +262,7 @@ export type SimCommand =
   /** 配平再入的倾侧角指令 [rad]：0 为升力向上，正值向右，π 为升力向下。 */
   | { readonly type: 'setBankAngle'; readonly angle: number }
   | { readonly type: 'setManeuver'; readonly node: ManeuverNode | null }
+  | { readonly type: 'station'; readonly action: StationAction }
   | { readonly type: 'dock'; readonly command: DockCommand }
   | { readonly type: 'deploySatellite' }
   | { readonly type: 'pulseBurn'; readonly duration: number }

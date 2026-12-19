@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-export type MapPreset = 'fit' | 'plane' | 'side' | 'north' | 'node' | 'craft';
+export type MapPreset = 'fit' | 'plane' | 'side' | 'north' | 'node' | 'craft' | 'station';
 export type MapAction = MapPreset | 'closer' | 'farther' | 'left' | 'right' | 'up' | 'down';
 
 /** 瞬时的取景指令。相机订阅每一次点击，物理线程不接收这些指令。 */

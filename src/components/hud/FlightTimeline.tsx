@@ -22,10 +22,12 @@ export function FlightTimeline({ close }: { close: () => void }) {
   const labels = {
     apoapsis: t('远地点', 'Apoapsis'), periapsis: t('近地点', 'Periapsis'),
     ignite: t('建议点火', 'Suggested ignition'), node: t('机动节点', 'Maneuver node'),
-    approach: t('训练站最近点', 'Closest approach'), impact: t('预计触地', 'Predicted impact'),
+    departure: t('追站点火', 'Transfer burn'), match: t('匹配速度', 'Match velocity'),
+    arrival: t('预计抵站', 'Station arrival'),
+    approach: t('空间站最近点', 'Closest approach'), impact: t('预计触地', 'Predicted impact'),
   };
   const rows = telemetry.phase === 'flight' ? upcoming({
-    now, orbit: telemetry.orbit, impact: predictedImpact?.time, node: snap?.maneuver?.node.time,
+    now, transfer: snap?.transfer, orbit: telemetry.orbit, impact: predictedImpact?.time, node: snap?.maneuver?.node.time,
     ignition: snap ? suggestedIgnition(snap, activePropulsion(config.vehicle, snap.vehicle)) : undefined,
     approach: rendezvous?.coast ? rendezvous.simTime + rendezvous.coast.best.dt : undefined,
   }) : [];
@@ -44,7 +46,9 @@ export function FlightTimeline({ close }: { close: () => void }) {
       <span className="grow">{labels[row.kind]}</span><time className="readout text-ink-dim">{stamp(row.time)}</time>
       <span className="readout text-data">−{formatDuration(Math.ceil(row.time - now))}</span>
     </div>)}
-    <p className="mt-1 text-[11px] text-ink-faint">{t('拱点和最近点按二体滑行估算。只列已保存的节点，点火须手动执行。','Apsides and approach assume two-body coasting. Saved nodes only. Ignite manually.')}</p>
+    <p className="mt-1 text-[11px] text-ink-faint">{snap?.transfer
+      ? t('追站引导自动点火，时间可能随点火前复算调整。', 'Guided burns are automatic. Times may change after recalculation.')
+      : t('拱点和最近点按二体滑行估算。只列已保存的节点，点火须手动执行。','Apsides and approach assume two-body coasting. Saved nodes only. Ignite manually.')}</p>
     <h3 className="mb-1 mt-3 border-t border-line pt-2 text-ink-dim">{t('飞行记录 · 最新在前','Events · newest first')}</h3>
     {events.slice().reverse().map((event, i) => <div key={events.length - i} className="flex justify-between gap-2 py-1">
       <span>{describeEvent(event, config.vehicle, language)}</span><time className="readout shrink-0 text-ink-dim">{stamp(event.time)}</time>

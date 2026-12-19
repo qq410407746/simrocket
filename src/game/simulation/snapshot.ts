@@ -12,6 +12,9 @@ export interface SnapshotMeta {
 /** 把模拟器当前状态打包成快照。 */
 export const buildSnapshot = (sim: Simulation, meta: SnapshotMeta): SimSnapshot => ({
   docking: sim.docking,
+  stationAscent: !!sim.ascentNormal,
+  transfer: sim.transfer,
+  stationError: sim.stationError,
   target: sim.targetState,
   maneuver: sim.maneuverState,
   satelliteDeployedAt: sim.deployedAt,

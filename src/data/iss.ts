@@ -1,32 +1,68 @@
-import { DEG2RAD, EARTH } from '@/game/physics/constants';
-import { greenwichMeanSiderealTime } from '@/game/physics/ephemeris/time';
+import { ASTRO, DEG2RAD, EARTH, SIDEREAL_DAY } from '@/game/physics/constants';
+import { greenwichMeanSiderealTime, julianDateAt, wrapTwoPi } from '@/game/physics/ephemeris/time';
 import { fromBasis } from '@/game/physics/math/quat';
-import { add, addScaled, cross, negate, rotateZ, scale, UNIT_X, vec3 } from '@/game/physics/math/vec3';
+import { add, addScaled, cross, dot, negate, scale, vec3 } from '@/game/physics/math/vec3';
 import { circularSpeed } from '@/game/physics/orbital/elements';
-import { DOCK } from '@/game/physics/orbital/docking';
+import { launchAzimuth } from '@/game/physics/orbital/launch';
+import { DOCK, stationAxes } from '@/game/physics/orbital/docking';
+import { ORBIT_START_ALTITUDE, validEpoch } from '@/game/simulation/startConditions';
 import type { SimulationConfig } from '@/game/simulation/types';
 import { STATION_ALTITUDE } from './rendezvous';
 
-/** 以出发地经线为升交点的示意轨道，不对应某一天的空间站星历。 */
-export function issScenario(config: SimulationConfig): SimulationConfig {
-  const r = EARTH.RADIUS + STATION_ALTITUDE;
-  const i = 51.6 * DEG2RAD;
-  const longitude = greenwichMeanSiderealTime(config.epochJulianDate) + config.site.longitude;
-  const up = rotateZ(UNIT_X, longitude);
-  const forward = rotateZ(vec3(0, Math.cos(i), Math.sin(i)), longitude);
-  const normal = cross(up, forward);
-  const position = scale(up, r);
-  const velocity = scale(forward, circularSpeed(r));
+const inclination = 51.6 * DEG2RAD;
+const radius = EARTH.RADIUS + STATION_ALTITUDE;
+const speed = circularSpeed(radius);
+
+// 教学参考轨道。J2000 时穿过惯性系 +X 升交点，发射场、飞船均不影响站的位置。
+export function issAtEpoch(jd: number, offset = 0) {
+  const u = wrapTwoPi((jd - ASTRO.JD_J2000) * ASTRO.SECONDS_PER_DAY * speed / radius + offset);
+  const axis = (x: number, y: number) => vec3(x, y * Math.cos(inclination), y * Math.sin(inclination));
+  return { id: 'iss', position: scale(axis(Math.cos(u), Math.sin(u)), radius),
+    velocity: scale(axis(-Math.sin(u), Math.cos(u)), speed) };
+}
+
+export function issWindows(site: SimulationConfig['site'], epoch: number) {
+  const ratio = Math.tan(site.latitude) / Math.tan(inclination);
+  if (Math.abs(ratio) > 1) return [];
+  const root = Math.asin(ratio);
+  const longitude = greenwichMeanSiderealTime(epoch) + site.longitude;
+  const windows = [];
+  for (const ascending of [true, false]) {
+    const node = ascending ? root : Math.PI - root;
+    const azimuth = launchAzimuth(site.latitude, inclination, circularSpeed(EARTH.RADIUS + ORBIT_START_ALTITUDE),
+      ascending ? 'ascending' : 'descending');
+    if (azimuth === null) continue;
+    const point = vec3(Math.cos(site.latitude) * Math.cos(node), Math.cos(site.latitude) * Math.sin(node), Math.sin(site.latitude));
+    const wait = wrapTwoPi(node - longitude) / EARTH.ROTATION_RATE;
+    for (let day = 0; day < 30; day++) {
+      const jd = julianDateAt(epoch, wait + day * SIDEREAL_DAY);
+      if (!validEpoch(jd)) break;
+      const { up, forward } = stationAxes(issAtEpoch(jd));
+      const phase = Math.atan2(-dot(point, forward), dot(point, up));
+      windows.push({ jd, azimuth, phase, ascending });
+    }
+  }
+  return windows.sort((a, b) => a.jd - b.jd);
+}
+
+export function issScenario(config: SimulationConfig, parking = false): SimulationConfig {
+  const target = issAtEpoch(config.epochJulianDate);
+  const { up, forward, normal } = stationAxes(parking ? issAtEpoch(config.epochJulianDate, -12 * DEG2RAD) : target);
   const offset = addScaled(addScaled(scale(forward, -DOCK.aft - 204), up, 6), normal, -4);
-  const stage = config.vehicle.stages.length - 1;
+  const low = EARTH.RADIUS + ORBIT_START_ALTITUDE;
   return {
-    ...config, target: { id: 'iss', position, velocity },
+    ...config, target, freeStation: parking,
     initialState: {
-      position: add(position, offset),
-      velocity: add(velocity, cross(scale(normal, circularSpeed(r) / r), offset)),
+      position: parking ? scale(up, low) : add(target.position, offset),
+      velocity: parking ? scale(forward, circularSpeed(low)) : add(target.velocity, cross(scale(normal, speed / radius), offset)),
       attitude: fromBasis(forward, negate(normal), negate(up)),
-      separatedStages: stage, fairingJettisoned: true,
+      separatedStages: config.vehicle.stages.length - 1, fairingJettisoned: true,
       stagePropellant: config.vehicle.stages.map(s => s.propellantMass),
     },
   };
+}
+
+// 拜科努尔上升段约需九分钟。让空间站在发射时略落后，入轨后由低轨飞船追上。
+export function recommendedWindow(windows: ReturnType<typeof issWindows>) {
+  return windows.find(w => w.ascending && w.phase > -12 * DEG2RAD && w.phase < 5 * DEG2RAD);
 }

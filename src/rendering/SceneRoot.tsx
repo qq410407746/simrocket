@@ -31,7 +31,7 @@ export function SceneRoot() {
   const quality = useGameStore((s) => s.quality);
   const vehicle = getVehicleOrDefault(useGameStore((s) => s.vehicleId));
   const site = getLaunchSiteOrDefault(useGameStore((s) => s.siteId));
-  const docking = useGameStore(s => s.missionId === 'iss-docking');
+  const showStation = useGameStore(s => s.missionId === 'iss-docking' || (!s.missionId && !s.rendezvousTraining && s.screen === 'flight'));
   const shadows = quality !== 'low';
 
   return (
@@ -56,7 +56,7 @@ export function SceneRoot() {
         <Planet />
         <SceneLighting shadows={shadows} shadowExtent={Math.max(70, vehicleHeight(vehicle) * 1.4)} />
         <LaunchSite site={site} vehicle={vehicle} shadows={shadows} />
-        {docking && <IssStation />}
+        {showStation && <IssStation />}
         <VehicleAssembly vehicle={vehicle} />
         <Parachute vehicle={vehicle} />
         <ReentryGlow vehicle={vehicle} />

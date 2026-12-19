@@ -70,7 +70,7 @@ export function RendezvousPanel() {
   return (
     <section data-testid="rendezvous-panel" className="panel-frame w-68 shrink-0 rounded-lg p-2.5 text-[11px] text-ink backdrop-blur-md">
       <header className="flex items-center justify-between">
-        <h2 className="text-xs font-semibold text-emerald-200">◆ {t('训练站 · 相对导航', 'Training station · Relative nav')}</h2>
+        <h2 className="text-xs font-semibold text-emerald-200">◆ {snap?.target?.id === 'iss' ? t('ISS · 相对导航','ISS · Relative nav') : t('训练站 · 相对导航', 'Training station · Relative nav')}</h2>
         <span className="text-ink-dim">{trend}</span>
       </header>
       <div className="mt-1 flex items-baseline justify-between gap-2">
@@ -83,7 +83,8 @@ export function RendezvousPanel() {
       </div>
       <RangePlot nav={nav} />
       <p className="mt-2 leading-relaxed text-ink-dim">
-        {nav.simTime >= TRAINING_NODE.time
+        {snap?.target?.id === 'iss' ? t('低轨飞船绕得更快。间距最小时还要消除速度差，才能伴飞。', 'A lower orbit gains on the station. Match velocities at closest approach to stay together.')
+          : nav.simTime >= TRAINING_NODE.time
           ? t('观察距离变化率。若它从负变正，飞船刚刚过了最近点。', 'Watch the range rate. A change from negative to positive marks closest approach.')
           : nav.planned
           ? t('两条曲线越低，离站越近。相遇时仍有速度差就会掠过，试着在远地点圆化。', 'Lower means closer. A velocity mismatch means a flyby. Try circularizing at apoapsis.')
@@ -91,13 +92,13 @@ export function RendezvousPanel() {
       </p>
       <p className="mt-1 text-[10px] text-ink-faint">{t('二体预报 · 忽略阻力，节点按瞬时点火计算', 'Two-body forecast · no drag, impulsive burn')}</p>
       <details className="mt-2 border-t border-line pt-1.5">
-        <summary className="cursor-pointer text-data">{t('以训练站为原点看位置和漂移', 'Station-frame position and drift')}</summary>
+        <summary className="cursor-pointer text-data">{t('以空间站为原点看位置和漂移', 'Station-frame position and drift')}</summary>
         <div className="mt-1 grid grid-cols-[auto_1fr_1fr] gap-y-1 text-right">
           {([['x', t('径向外', 'Outward')], ['y', t('沿轨前方', 'Forward')], ['z', t('法向', 'Normal')]] as const).map(([axis, label]) =>
             <div key={axis} className="contents"><span className="text-left text-ink-faint">{label}</span>
               <span>{distance(offset[axis])}</span><span>{speed(drift[axis])}</span></div>)}
         </div>
-        <p className="mt-1 text-ink-dim">{t('正值沿标注方向。坐标轴随训练站转动，漂移已扣除这部分转动。', 'Positive values follow the named axes. Drift accounts for the rotation of the station frame.')}</p>
+        <p className="mt-1 text-ink-dim">{t('正值沿标注方向。坐标轴随空间站转动，漂移已扣除这部分转动。', 'Positive values follow the named axes. Drift accounts for the rotation of the station frame.')}</p>
       </details>
     </section>
   );

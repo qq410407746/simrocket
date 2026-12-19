@@ -63,6 +63,6 @@ test('空间站交会练习对比滑行与变轨，重开和返回自由飞行�
   await click('camera-map');
   await expect(button('map-views')).toBeVisible();
   await expect(button('rendezvous-panel')).toHaveCount(0);
-  expect((await snapshot()).target).toBeNull();
+  expect((await snapshot()).target?.id).toBe('iss');
   expect(problems).toEqual([]);
 });

@@ -98,7 +98,12 @@ export const useFlightControls = (): void => {
       if (target instanceof HTMLInputElement && target.type !== 'range') return;
 
       const game = useGameStore.getState();
-      if (game.missionId === 'iss-docking' && !['KeyP', 'Period', 'Comma', 'KeyR', 'KeyW', 'KeyS', 'KeyA', 'KeyD', 'KeyQ', 'KeyE', 'KeyM', 'Digit1', 'Digit2', 'Digit5'].includes(e.code)) return;
+      const flight = useSimStore.getState().telemetry;
+      if (flight?.stationGuidance && e.code === 'KeyX') {
+        if (!e.repeat) simRuntime.station('cancel');
+        return;
+      }
+      if ((game.missionId === 'iss-docking' || flight?.docking) && !['KeyP', 'Period', 'Comma', 'KeyR', 'KeyW', 'KeyS', 'KeyA', 'KeyD', 'KeyQ', 'KeyE', 'KeyM', 'Digit1', 'Digit2', 'Digit5'].includes(e.code)) return;
       switch (e.code) {
         case 'KeyW':
         case 'KeyS':

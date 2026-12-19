@@ -69,7 +69,11 @@ export function FlightFeed() {
   const mission = findMission(useSimStore((s) => s.missionId)) ?? null;
   const missionState = useSimStore((s) => s.mission);
   const guidance = missionFlightHint(telemetry, vehicle, mission, missionState, site.latitudeDeg * DEG2RAD, language);
-  const hint = trainingMap && telemetry?.phase === 'flight' && !telemetry.ignited
+  const assist = telemetry?.stationGuidance;
+  const hint = assist ? { tone: 'info', text: assist === 'ascent'
+    ? t('正在引导入轨。关机后，在地图选择「辅助追站」。', 'Guided ascent. Select Assist transfer on the map after cutoff.')
+    : t('正在追站。速度匹配后，按提示接近至 12 m。', 'Transfer active. After velocity matching, approach to 12 m.') }
+    : trainingMap && telemetry?.phase === 'flight' && !telemetry.ignited
     && telemetry.simTime < 20 && guidance?.tone !== 'warn'
     ? { tone: 'info', text: preview
       ? t('比较右侧的最近距离和速度差。要实际点火，先指向机动方向，再启动发动机。', 'Compare the closest ranges and relative speeds. To burn, align with the maneuver and enable the engine.')

@@ -63,7 +63,7 @@ export class SimulationHost {
           this.simulation = new Simulation(command.config);
           this.clock.reset();
           this.seq = 0;
-          this.paused = false;
+          this.paused = !!command.config.windowStart;
           this.timeWarp = 1;
           this.achievedRatio = 1;
           this.faulted = false;
@@ -94,6 +94,16 @@ export class SimulationHost {
         case 'setAttitudeMode':
           sim?.setAttitudeMode(command.mode);
           break;
+        case 'station': {
+          const ended = sim?.docking && dockEnded(sim.docking.mode);
+          sim?.stationAction(command.action);
+          if ((ended && !sim?.docking) || (command.action === 'launch' && sim?.ascentNormal)) {
+            this.paused = false;
+            this.timeWarp = 1;
+            this.lastTickMs = null;
+          }
+          break;
+        }
         case 'dock':
           sim?.commandDock(command.command);
           break;

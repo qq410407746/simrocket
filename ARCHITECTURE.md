@@ -415,9 +415,9 @@ step()
 
 ### 训练站与相对导航
 
-`data/rendezvous.ts` 定义练习场景。仅进入练习时，`createSimulationConfig` 将带标识的目标历元状态写入可选的 `SimulationConfig.target`。物理线程从历元解析传播到每个快照的模拟时刻，目标独立于分离体，重新开始后恢复初相。地图只把目标采样到渲染时钟，不回写物理状态。
+`data/rendezvous.ts` 定义练习场景。进入练习时，`createSimulationConfig` 将带标识的目标历元状态写入可选的 `SimulationConfig.target`。物理线程从历元解析传播到每个快照的模拟时刻，目标独立于分离体，重新开始后恢复初相。地图只把目标采样到渲染时钟，不回写物理状态。
 
-`game/telemetry/rendezvous.ts` 从同一份快照派生相对读数和预报，随已有遥测约 10 Hz 发布。常规飞行没有目标，跳过预测。练习选择不写入存档，日志仍按近地轨道自由飞行记录。
+`game/telemetry/rendezvous.ts` 从同一份快照派生相对读数和预报，随已有遥测约 10 Hz 发布。常规自由飞行只在地图选中 ISS 且未执行自动引导或近距对接时计算相对预报。练习选择不写入存档，日志仍按近地轨道自由飞行记录。
 
 后续扩展建议（尚未实现）：
 
@@ -440,3 +440,9 @@ FlightTimeline 组合最近 30 条事件、遥测、已保存节点和落点预�
 data/iss.ts 给出独立的初始状态。physics/orbital/docking.ts 计算随动接口读数、平移反馈和捕获许可。Simulation 每物理步更新，禁用解析快进、主发动机点火和分级。SimulationHost 通过 dock 指令接收操作并在终态暂停。快照携带稳定计时、接触数据与耗量，界面采样不会决定捕获。
 
 iss-docking 由 simRuntime 选择场景，DockingPanel 发送指令。IssStation 按渲染时刻传播快照目标，CameraRig 按间距调整跟随机位。任务归约器读取稳定许可与接触终态，沿用生涯评分和日志。训练站预报仅在原练习中运行。
+
+### 自由飞行中的国际空间站
+
+普通自由飞行使用 data/iss.ts 的统一历元目标，训练站与专用任务各自独立。stationStart 只决定新会话起点，窗口开局暂停。跟踪视角与相对预报开关只影响显示。三维空间站模型限相机附近 50 km 内显示，地图用轨道和菱形表示。
+
+station 指令经 SimulationHost 进入 Simulation。stationAscent.ts 计算目标姿态，stationTransfer.ts 筛选转移并修正有限推力。实际动作通过原有姿态、分级、耗量和积分流程执行。快照公布计划、状态和错误。只有实际进入接近范围才启用对接控制。自由飞行脱离后清空平移加速度，捕获状态释放时按 1× 继续原会话。独立任务仍停在接触终态。

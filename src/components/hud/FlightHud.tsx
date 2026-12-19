@@ -1,3 +1,4 @@
+import { StationPanel } from './StationPanel';
 import { dockEnded } from '@/game/physics/orbital/docking';
 import { FlightTimeline } from './FlightTimeline';
 import { Movable } from './PanelLayout';
@@ -27,11 +28,13 @@ import { VehiclePanel } from './VehiclePanel';
 export function FlightHud() {
   useFlightControls();
   const { t } = useI18n();
-  const docking = useGameStore(s => s.missionId === 'iss-docking');
+  const free = useGameStore(s => !s.missionId && !s.rendezvousTraining);
+  const docking = useSimStore(s => !!s.telemetry?.docking);
+  const guided = useSimStore(s => !!s.telemetry?.stationGuidance);
   const ended = useSimStore(s => s.telemetry?.docking && dockEnded(s.telemetry.docking.mode));
-  const training = useSimStore(s => !!s.rendezvous);
+  const relative = useSimStore(s => !!s.rendezvous && (!free || s.trackIss));
   const [schedule, setSchedule] = useState(false);
-  const [hideBall, setHideBall] = useState(() => useGameStore.getState().rendezvousTraining);
+  const [hideBall, setHideBall] = useState(() => useGameStore.getState().rendezvousTraining || !!useGameStore.getState().stationStart);
   const map = useGameStore((s) => s.cameraMode === 'map');
   return (
     <div className="relative flex h-full flex-col gap-3 p-3" data-testid="flight-hud">
@@ -58,7 +61,12 @@ export function FlightHud() {
         </div>
         <div className="scroll-thin pointer-events-auto flex max-h-full flex-col gap-3 self-start overflow-y-auto rounded-lg">
           {map && <Movable id="views" title={t('辅助视野', 'Map views')}><MapViewBar hideBall={hideBall} onToggleBall={() => setHideBall(!hideBall)} /></Movable>}
-          {map && training && <Movable id="station" title={t('相对导航', 'Relative navigation')}><RendezvousPanel /></Movable>}
+          {((map && (free || relative)) || guided) && <Movable id="station" title={t('相对导航', 'Relative navigation')}>
+            <div className="space-y-2">
+              {free && <StationPanel />}
+              {relative && <RendezvousPanel />}
+            </div>
+          </Movable>}
           <Movable id="vehicle" title={t('飞行器', 'Vehicle')}><VehiclePanel /></Movable>
           <Movable id="thermal" title={t('热防护', 'Thermal')}><ThermalPanel /></Movable>
         </div>

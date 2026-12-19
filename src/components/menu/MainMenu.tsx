@@ -1,3 +1,4 @@
+import { StationStart } from './StationStart';
 import { EpochPicker } from './EpochPicker';
 import { Component, type ReactNode, lazy, Suspense, useMemo } from 'react';
 import { LAUNCH_SITES, getLaunchSiteOrDefault } from '@/data/launchSites';
@@ -184,6 +185,7 @@ function SandboxSetup() {
       </section>
 
       <EpochPicker site={site} />
+      <StationStart site={site} />
       {effectiveStart === 'orbit' && (
         <button type="button" onClick={() => enterFlight(true)} data-testid="enter-rendezvous"
           className="rounded-md border border-emerald-300/50 bg-emerald-300/5 px-3 py-2 text-left hover:bg-emerald-300/15">

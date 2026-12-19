@@ -19,7 +19,7 @@ export function ManeuverPanel() {
   const [editing, setEditing] = useState(false);
   const [notice, setNotice] = useState('');
   const snap = simRuntime.snapshots.latest;
-  if (!snap || !telemetry || telemetry.phase !== 'flight') return null;
+  if (!snap || snap.transfer || snap.stationAscent || !telemetry || telemetry.phase !== 'flight') return null;
   const plan = snap.maneuver;
   const propulsion = simRuntime.config ? activePropulsion(simRuntime.config.vehicle, snap.vehicle) : null;
   const budget = plan ? length(plan.deltaVelocity) : 0;
@@ -32,13 +32,13 @@ export function ManeuverPanel() {
   };
   const preset = (kind: ManeuverPreset) => commit(suggestManeuver(snap.vehicle.body.position,snap.vehicle.body.velocity,snap.simTime,kind));
   const button = 'rounded border border-line px-2 py-1 text-ink hover:border-data disabled:opacity-40';
-  return <details open={!!snap.target} className="mt-2 border-t border-line pt-2" data-testid="maneuver-panel"
+  return <details open={snap.target?.id === 'training-station'} className="mt-2 border-t border-line pt-2" data-testid="maneuver-panel"
     onToggle={e => {
       if (e.target !== e.currentTarget || e.currentTarget.open) return;
       if (editor.current) editor.current.open = false;
     }}>
     <summary className="cursor-pointer text-data">{t('机动规划', 'Maneuver planning')}</summary>
-    {snap.target && <div className="my-2 rounded border border-emerald-300/30 bg-emerald-300/5 p-2">
+    {snap.target?.id === 'training-station' && <div className="my-2 rounded border border-emerald-300/30 bg-emerald-300/5 p-2">
       <button data-testid="plan-rendezvous" className={button} disabled={snap.simTime >= TRAINING_NODE.time || snap.vehicle.throttle > 0}
         onClick={() => commit(TRAINING_NODE)}>{t('交会草案 · 霍曼转移', 'Rendezvous · Hohmann transfer')}</button>
       <p className="mt-1 text-ink-dim">{snap.simTime < TRAINING_NODE.time

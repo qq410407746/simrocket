@@ -170,7 +170,9 @@ export function OrbitMap() {
   );
 
   useFrame(() => {
-    const visibility = frameState.valid && frameState.snapshot?.vehicle.phase === 'flight' ? frameState.mapVisibility : 0;
+    const phase = frameState.snapshot?.vehicle.phase;
+    const onPad = phase === 'prelaunch' && frameState.snapshot?.target?.id === 'iss';
+    const visibility = frameState.valid && (phase === 'flight' || onPad) ? frameState.mapVisibility : 0;
     const camera = frameState.cameraPosition;
     // 线宽以 CSS 像素计：分辨率取画布的 CSS 尺寸，线条在高像素密度屏幕上保持同样的视觉粗细
     orbit.setResolution(size.width, size.height);
@@ -205,7 +207,7 @@ export function OrbitMap() {
     const elements = elementsFromState(frameState.vehiclePosition, frameState.vehicleVelocity);
     const conic = sampleConic(elements, ORBIT_SEGMENTS, EARTH.RADIUS, MAX_DRAW_RADIUS);
     orbit.update(
-      conic.count,
+      onPad ? 0 : conic.count,
       (i, out, offset) => {
         // (p − camera) 在双精度下相减，再换到渲染坐标轴（x, z, −y）
         out[offset] = (conic.points[i * 3] as number) - camera.x;
@@ -262,7 +264,7 @@ export function OrbitMap() {
 
     // —— 拱点标记：只标出位于地面以上的拱点 ——
     const basis = perifocalBasis(elements);
-    const hasApoapsis = elements.kind === 'elliptic' && elements.apoapsisRadius > EARTH.RADIUS && elements.apoapsisRadius < MAX_DRAW_RADIUS;
+    const hasApoapsis = !onPad && elements.kind === 'elliptic' && elements.apoapsisRadius > EARTH.RADIUS && elements.apoapsisRadius < MAX_DRAW_RADIUS;
     placeMarker(apoapsis.current, hasApoapsis ? positionAtTrueAnomaly(elements, basis, Math.PI) : null);
     placeMarker(periapsis.current, elements.periapsisRadius > EARTH.RADIUS ? positionAtTrueAnomaly(elements, basis, 0) : null);
 
@@ -293,7 +295,7 @@ export function OrbitMap() {
     <>
       <primitive object={orbit.object} onDoubleClick={(event: { point: Vec3; pointOnLine?: Vec3; stopPropagation: () => void }) => {
         const snapshot = simRuntime.snapshots.latest;
-        if (!orbit.object.visible || !snapshot || snapshot.vehicle.throttle > 0) return;
+        if (!orbit.object.visible || !snapshot || snapshot.transfer || snapshot.stationAscent || snapshot.vehicle.throttle > 0) return;
         // 取折线上离鼠标最近的点，避免放宽拾取宽度后引入额外位置误差。
         const hit = event.pointOnLine ?? event.point;
         const camera = frameState.cameraPosition;
