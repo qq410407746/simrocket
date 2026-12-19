@@ -432,6 +432,31 @@ const GTO_INJECTION: MissionDefinition = {
   requires: ['first-orbit'],
 };
 
+const ISS_DOCKING: MissionDefinition = {
+  id: 'iss-docking', title: '国际空间站交会对接', category: 'advanced',
+  vehicleId: 'soyuz-ms-25', siteId: 'baikonur', start: 'orbit', requires: ['first-orbit'],
+  summary: '驾驶联盟号 MS-25 从站后约 200 m 接近，在 12 m 处伴飞，低速对接。',
+  briefing: [
+    '从在轨末段开始。国际空间站采用 400 km、51.6° 教学圆轨道，接口朝向沿轨后方。相位和捕获限制为游戏设定。',
+    '相同的轨道高度不保证相对静止。平移辅助用服务舱燃料消除漂移，主发动机与分级锁定。你负责保持指向和选择闭合速度。',
+    '接触时闭合速度须大于零且不超过 0.15 m/s，横移不超过 0.05 m/s，偏差不超过 20 cm，轴线夹角不超过 3°，相对角速率不超过 0.5°/s。',
+  ],
+  objectives: [
+    { id: 'hold', title: '稳定伴飞 5 秒', spec: { kind: 'station-hold' } },
+    { id: 'dock', title: '低速对接', spec: { kind: 'dock' } },
+  ],
+  scoring: [
+    { id: 'objectives', label: '完成对接', weight: 70, rule: { kind: 'objectives' }, note: '完成稳定伴飞并安全捕获。' },
+    { id: 'speed', label: '接触速度', weight: 15, rule: { kind: 'metric', metric: 'dock-speed', full: 0.105, zero: 0.15 }, note: '闭合速度不超过 0.105 m/s 得满分。' },
+    { id: 'offset', label: '接口偏差', weight: 15, rule: { kind: 'metric', metric: 'dock-offset', full: 0.05, zero: 0.20 }, note: '接触时横向偏差不超过 5 cm 得满分。' },
+  ],
+  flightPlan: [
+    '点「对准接口」保持顺行，再点「接近至 12 m」。可用 10× 加快接近。',
+    '观察误差和速度，稳定 5 秒后获准对接。末段选「慢速对接」。',
+    '快速接近时提前切回慢速。偏离时制动或撤回 12 m，重新对准后再试。',
+  ],
+};
+
 export const MISSION_CATALOG: readonly MissionDefinition[] = [
   KARMAN_LINE,
   SUBORBITAL_HOP,
@@ -442,6 +467,7 @@ export const MISSION_CATALOG: readonly MissionDefinition[] = [
   POLAR_ORBIT,
   GTO_INJECTION,
   GEO_DEPLOYMENT,
+  ISS_DOCKING,
 ];
 
 export const findMission = (id: string | null | undefined): MissionDefinition | undefined =>

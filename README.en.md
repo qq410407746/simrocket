@@ -8,7 +8,7 @@ A browser-based rocket launch and orbital flight simulator. It aims to build on 
 
 > **Current status: development stage 7 of 7 in progress (orbital planning and saves).**
 > There is now a complete game loop: choose a mission → launch → complete the objectives → get scored → save → unlock the next mission.
-> Nine missions: break the Kármán line, suborbital flight and recovery, first orbit, crewed capsule return, crewed orbital flight, orbit at a given inclination, polar orbit, geostationary transfer orbit injection, geosynchronous communications satellite deployment.
+> Ten missions: break the Kármán line, suborbital flight and recovery, first orbit, crewed capsule return, crewed orbital flight, orbit at a given inclination, polar orbit, geostationary transfer orbit injection, geosynchronous communications satellite deployment, ISS rendezvous and docking.
 > Flight trajectories are determined entirely by physics (gravity + thrust + aerodynamics, RK4 integration; Kepler propagation is used for safe vacuum coasting). Re-entry aerodynamic heating, heat-shield ablation, g-load and dynamic pressure are all computed by the physics model;
 > mission success and scoring only read those physical results.
 > **Included in this stage so far**: persistent telemetry review. Autopilot, expert physics and resuming a flight mid-way are not implemented yet.
@@ -68,7 +68,7 @@ The screenshots were taken in a development environment without a GPU (software 
 
 **Mission system** (pure logic, reads only telemetry, statistics and flight results)
 
-- Nine missions with five kinds of objective (geosynchronous orbit and satellite deployment are new): reach an altitude, reach orbit (periapsis/apoapsis and inclination requirements satisfied continuously for 10 s after engine cut-off), safe capsule landing; plus bonus objectives
+- Ten missions with seven kinds of objective including station keeping and docking: reach an altitude, reach orbit (periapsis/apoapsis and inclination requirements satisfied continuously for 10 s after engine cut-off), safe capsule landing; plus bonus objectives
 - Scoring: 3–5 items per mission (orbit circularity, inclination accuracy, propellant margin, crew g-load, heat-shield margin, landing speed, downrange, …), 100 points maximum, grades S / A / B / C / F
 - Mission briefing, flight steps, and operation hints that change with the mission; mission progress, unlocks and the flight log are saved in the browser
 - Flight recorder: curves of altitude, speed, g-load and heat flux over time

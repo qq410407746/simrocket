@@ -174,6 +174,26 @@ const ENGLISH_MISSIONS: Readonly<Record<string, MissionPresentation>> = {
       'When periapsis is above 150 km and inclination is within 90° ± 3°, press X to shut down and hold for 10 seconds.',
     ],
   },
+  'iss-docking': {
+    title: 'ISS Rendezvous and Docking',
+    summary: 'Fly Soyuz MS-25 from 200 m behind the station to a 12 m hold, then dock gently.',
+    briefing: [
+      'Start on final approach. The ISS follows a teaching orbit at 400 km and 51.6° with an aft port. Phase and capture limits are scenario settings.',
+      'Matching altitude does not cancel drift. Translation assist uses service module fuel. Main engine and staging are inhibited. Manage alignment and closing speed.',
+      'Contact requires positive closure up to 0.15 m/s, lateral speed up to 0.05 m/s, offset within 20 cm, alignment within 3° and relative rotation within 0.5°/s.',
+    ],
+    objectives: { hold: 'Hold for 5 seconds', dock: 'Dock gently' },
+    scoring: {
+      objectives: { label: 'Docking', note: 'Hold station and achieve safe capture.' },
+      speed: { label: 'Contact speed', note: 'Full marks at or below 0.105 m/s.' },
+      offset: { label: 'Port offset', note: 'Full marks within 5 cm at contact.' },
+    },
+    flightPlan: [
+      'Align with the port and approach the 12 m hold point. Use 10× to speed up.',
+      'Wait for five stable seconds and select slow docking when cleared.',
+      'Switch from fast to slow early. Brake or retreat to 12 m to realign.',
+    ],
+  },
   'gto-injection': {
     title: 'Geostationary Transfer Orbit Injection',
     summary: 'Launch into a low parking orbit and restart Centaur to raise apoapsis to synchronous altitude.',

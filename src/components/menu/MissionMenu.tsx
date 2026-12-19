@@ -135,7 +135,7 @@ export function MissionBriefing() {
       <header>
         <p className="text-[10px] tracking-[0.2em] text-data-dim">
           {t('任务简报', 'Mission briefing')} · {t(CATEGORY_LABEL[mission.category], CATEGORY_EN[mission.category])} · {t(vehicle.nameZh, vehicle.name)} · {t(site.nameZh, site.name)}
-          {mission.start === 'orbit' ? t(` · 从 ${ORBIT_START_ALTITUDE / 1000} km 轨道出发`, ` · Start in a ${ORBIT_START_ALTITUDE / 1000} km orbit`) : ''}
+          {mission.id === 'iss-docking' ? t(' · 在轨 400 km', ' · In orbit at 400 km') : mission.start === 'orbit' ? t(` · 从 ${ORBIT_START_ALTITUDE / 1000} km 轨道出发`, ` · Start in a ${ORBIT_START_ALTITUDE / 1000} km orbit`) : ''}
         </p>
         <h2 className="mt-1 text-[20px] leading-tight font-bold tracking-wider text-ink" data-testid="briefing-title">
           {mission.title}

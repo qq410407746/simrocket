@@ -19,7 +19,7 @@ const CAMERA_LABEL: Record<CameraMode, { text: [string, string]; hint: [string, 
 };
 
 /** 时间控制：暂停与时间倍率。超过当前物理状态允许上限的档位不可选。 */
-function TimeControls() {
+export function TimeControls() {
   const { t } = useI18n();
   const paused = useSimStore((s) => s.paused);
   const timeWarp = useSimStore((s) => s.timeWarp);

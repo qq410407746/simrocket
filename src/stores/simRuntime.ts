@@ -10,6 +10,8 @@ import type { ManeuverNode } from '@/game/physics/orbital/advanced';
  *
  * 任务判定只读遥测、统计量与飞行结果（game/missions/tracker.ts），从不向物理线程发指令。
  */
+import { issScenario } from '@/data/iss';
+import type { DockCommand } from '@/game/physics/orbital/docking';
 import { trainingStation } from '@/data/rendezvous';
 import { rendezvousTelemetry } from '@/game/telemetry/rendezvous';
 import type { LaunchSite } from '@/data/launchSites';
@@ -42,8 +44,9 @@ import { EVENT_LOG_LIMIT, INITIAL_SIM_STATE, useSimStore } from './simStore';
 /** UI 遥测刷新间隔 [ms]。 */
 const TELEMETRY_INTERVAL_MS = 100;
 
-export function createSimulationConfig(vehicle: VehicleDefinition, site: LaunchSite, start: StartMode = 'pad', training = false, epoch?: number | null): SimulationConfig {
+export function createSimulationConfig(vehicle: VehicleDefinition, site: LaunchSite, start: StartMode = 'pad', training = false, epoch?: number | null, missionId?: string | null): SimulationConfig {
   const config = createFlightConfig(vehicle, launchSiteGeodetic(site), start, epoch);
+  if (missionId === 'iss-docking') return issScenario(config);
   return training && config.initialState ? { ...config, target: trainingStation(config.initialState) } : config;
 }
 
@@ -58,7 +61,7 @@ const NO_CONTEXT: FlightContext = { siteId: '', start: 'pad', mission: null };
 
 /** 界面需要立即（而不是等到下一个 100 ms 周期）反映的离散状态。 */
 const discreteStateKey = (s: SimSnapshot): string =>
-  `${s.paused}|${s.timeWarp}|${s.maxTimeWarp}|${s.vehicle.phase}|${s.vehicle.ignited}|${s.vehicle.activeStageIndex}|` +
+  `${s.docking?.mode}|${s.paused}|${s.timeWarp}|${s.maxTimeWarp}|${s.vehicle.phase}|${s.vehicle.ignited}|${s.vehicle.activeStageIndex}|` +
   `${s.vehicle.fairingAttached}|${s.vehicle.heatShieldAttached}|${s.vehicle.parachute.phase}|` +
   `${s.vehicle.throttle.toFixed(3)}|${s.vehicle.attitudeMode}|` +
   `${s.liftoffTime !== null}|${s.outcome !== null}`;
@@ -124,6 +127,7 @@ class SimRuntime {
     if (this.config) this.start(this.config, this.context);
   }
 
+  dock(command: DockCommand): void { this.client?.send({ type: 'dock', command }); }
   setManeuver(node: ManeuverNode | null): void {
     useSimStore.setState({ preview: null });
     this.client?.send({ type: 'setManeuver', node });
@@ -212,7 +216,7 @@ class SimRuntime {
       status: 'running',
       telemetry,
       preview: previous.preview && previous.preview.node.time > snapshot.simTime && snapshot.vehicle.phase === 'flight' && !snapshot.vehicle.throttle ? previous.preview : null,
-      rendezvous: rendezvousTelemetry(snapshot),
+      rendezvous: snapshot.docking ? null : rendezvousTelemetry(snapshot),
       paused: snapshot.paused,
       timeWarp: snapshot.timeWarp,
       maxTimeWarp: snapshot.maxTimeWarp,
@@ -240,7 +244,7 @@ class SimRuntime {
     const store = useSimStore.getState();
     const { telemetry, stats } = store;
     if (!config || !telemetry || !stats || store.liftoffTime === null) return;
-    if (store.events.length === 0 && store.outcome === null) return;
+    if (store.events.length === 0 && store.outcome === null && (!telemetry.docking || telemetry.docking.mode === 'waiting') && !store.missionScore) return;
     useCareerStore.getState().saveFlight(
       buildLogEntry({
         id: this.flightId,

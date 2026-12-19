@@ -25,6 +25,8 @@ export interface OrbitRequirement {
  *  - land-capsule    返回舱（已与所有推进级分离）以可承受的速度着陆。
  */
 export type ObjectiveSpec =
+  | { readonly kind: 'station-hold' }
+  | { readonly kind: 'dock' }
   | { readonly kind: 'reach-altitude'; readonly altitude: number }
   | ({ readonly kind: 'orbit' } & OrbitRequirement)
   | { readonly kind: 'land-capsule' }
@@ -57,6 +59,8 @@ export type MetricId =
   | 'max-altitude'
   /** 落点到发射场的地面距离 [m]。 */
   | 'downrange'
+  | 'dock-speed'
+  | 'dock-offset'
   | 'gto-error'
   | 'period-error'
   | 'longitude-span';
@@ -141,7 +145,7 @@ export type MissionStatus = 'active' | 'success' | 'failed';
  *  - flight-ended       飞行结束（着陆）时还有主要目标没有完成；
  *  - out-of-propellant  停在一条不满足要求的稳定轨道上，推进剂已经耗尽。
  */
-export type MissionFailure = 'destroyed' | 'flight-ended' | 'out-of-propellant';
+export type MissionFailure = 'unsafe-contact' | 'empty-tank' | 'destroyed' | 'flight-ended' | 'out-of-propellant';
 
 /** 轨道确认瞬间记录下来的轨道与余量。 */
 export interface ConfirmedOrbit {

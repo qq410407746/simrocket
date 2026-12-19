@@ -994,7 +994,7 @@ GSO要求椭圆轨道周期误差≤120 s；GEO还要求e≤0.002、i≤0.2°，
 
 同步半径由 (μ/ω²) 的立方根得到。任务远地点误差为确认时的远地点海拔与同步半径减游戏地球平均半径之差的绝对值。使用平均半径时同步高度约 35,793 km，知识库以赤道半径计算的高度略低。±1,000 km 是游戏容差。
 
-[MS-25 飞行资料](https://ftp.russianspaceweb.com/soyuz-ms-25.html)给出飞船约 7,152 kg。游戏保留通用型返回舱 2,950 kg、推进剂 800 kg，把其余 3,402 kg 作为服务舱与轨道舱合并干质量的估算。相对原通用型减轻 48 kg。运载级不变。按 [ESA 的联盟飞船说明](https://www.esa.int/Enabling_Support/Space_Transportation/Launch_vehicles/The_Russian_Soyuz_spacecraft)绘制前部轨道舱、中间返回舱和后部服务舱。第三级分离后显示太阳翼，尺寸和展开时机仅作示意。物理仍将两端舱段合并计算、一起抛离，未模拟太阳翼受力、电力、乘员生命保障、逃逸塔与对接。
+[MS-25 飞行资料](https://ftp.russianspaceweb.com/soyuz-ms-25.html)给出飞船约 7,152 kg。游戏保留通用型返回舱 2,950 kg、推进剂 800 kg，把其余 3,402 kg 作为服务舱与轨道舱合并干质量的估算。相对原通用型减轻 48 kg。运载级不变。按 [ESA 的联盟飞船说明](https://www.esa.int/Enabling_Support/Space_Transportation/Launch_vehicles/The_Russian_Soyuz_spacecraft)绘制前部轨道舱、中间返回舱和后部服务舱。第三级分离后显示太阳翼，尺寸和展开时机仅作示意。物理仍将两端舱段合并计算、一起抛离，未模拟太阳翼受力、电力、乘员生命保障、逃逸塔与真实对接机构。专属任务的简化捕获模型见下文。
 
 ## 2026-12-14 飞行时间表与飞行课堂
 

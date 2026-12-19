@@ -403,6 +403,7 @@ describe('任务进度与解锁', () => {
       'inclined-orbit',
       'gto-injection',
       'geo-deployment',
+      'iss-docking',
     ]);
     expect(completedCount(MISSION_CATALOG, progress)).toBe(3);
     // "全部解锁"开关

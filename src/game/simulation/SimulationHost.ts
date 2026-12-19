@@ -79,7 +79,7 @@ export class SimulationHost {
           break;
         }
         case 'setPaused':
-          this.paused = command.paused;
+          this.paused = command.paused || !!(sim?.docking && dockEnded(sim.docking.mode));
           break;
         case 'setTimeWarp':
           if (!isTimeWarp(command.warp)) throw new Error(`不支持的时间倍率：${String(command.warp)}`);

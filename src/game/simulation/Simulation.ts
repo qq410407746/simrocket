@@ -662,7 +662,8 @@ export class Simulation {
     const ve = this.vehicle.stages[index]!.engine.ispVacuum * STANDARD_GRAVITY;
     const required = -this.mass * Math.expm1(-length(a) * this.dt / ve);
     const used = Math.min(tank.propellantMass, required);
-    this.forces.translation = required > used ? vec3(0, 0, 0) : a;
+    const fraction = required > used ? -ve * Math.log1p(-used / this.mass) / (length(a) * this.dt) : 1;
+    this.forces.translation = vec3(a.x * fraction, a.y * fraction, a.z * fraction);
     tank.propellantMass -= used;
     this.refreshMass();
     this.docking = { ...d, used: d.used + used };

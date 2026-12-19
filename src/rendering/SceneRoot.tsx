@@ -1,3 +1,4 @@
+import { IssStation } from './IssStation';
 import { Canvas } from '@react-three/fiber';
 import { Suspense } from 'react';
 import { getLaunchSiteOrDefault } from '@/data/launchSites';
@@ -30,6 +31,7 @@ export function SceneRoot() {
   const quality = useGameStore((s) => s.quality);
   const vehicle = getVehicleOrDefault(useGameStore((s) => s.vehicleId));
   const site = getLaunchSiteOrDefault(useGameStore((s) => s.siteId));
+  const docking = useGameStore(s => s.missionId === 'iss-docking');
   const shadows = quality !== 'low';
 
   return (
@@ -54,6 +56,7 @@ export function SceneRoot() {
         <Planet />
         <SceneLighting shadows={shadows} shadowExtent={Math.max(70, vehicleHeight(vehicle) * 1.4)} />
         <LaunchSite site={site} vehicle={vehicle} shadows={shadows} />
+        {docking && <IssStation />}
         <VehicleAssembly vehicle={vehicle} />
         <Parachute vehicle={vehicle} />
         <ReentryGlow vehicle={vehicle} />

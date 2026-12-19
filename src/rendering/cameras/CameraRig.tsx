@@ -4,7 +4,8 @@ import { useEffect, useRef } from 'react';
 import { Matrix4, type PerspectiveCamera, Vector3 } from 'three';
 import { EARTH } from '@/game/physics/constants';
 import { enuBasisAt } from '@/game/physics/frames/frames';
-import { type Vec3, ZERO, add, distance, dot, length, normalize, sub } from '@/game/physics/math/vec3';
+import { type Vec3, ZERO, add, addScaled, distance, dot, length, normalize, sub } from '@/game/physics/math/vec3';
+import { stationAxes } from '@/game/physics/orbital/docking';
 import { elementsFromState } from '@/game/physics/orbital/elements';
 import { useGameStore } from '@/stores/gameStore';
 import { type MapAction, useMapViewStore } from '@/stores/mapViewStore';
@@ -242,6 +243,16 @@ export function CameraRig() {
     if (mode.current === 'menu' && !dragging.current) allParams.menu.azimuth += MENU_SPIN_RATE * Math.min(delta, 0.1);
 
     let pose = computeCameraPose(baseMode(mode.current), allParams[mode.current], ctxFor(mode.current));
+    const dock = frameState.snapshot?.docking;
+    const station = frameState.snapshot?.target;
+    if (dock && station && wanted === 'chase') {
+      // 远处从船后看目标，最后数米转为侧视，露出两端接口。
+      const { up, normal, forward } = stationAxes(station);
+      const close = 1 / (1 + Math.max(0, dock.gap) / 18);
+      const target = addScaled(focus, forward, 4 + Math.min(16, dock.gap * 0.45));
+      const offset = addScaled(addScaled(addScaled(ZERO, forward, -24 + close * 20), normal, 3 + close * 12), up, 5);
+      pose = { position: add(focus, offset), target, up };
+    }
     const tr = transition.current;
     if (tr) {
       const s = easeInOut((now - tr.startMs) / tr.durationMs);
@@ -287,7 +298,7 @@ export function CameraRig() {
     // 透视投影矩阵的 [1][2] 元素为 (top + bottom)/(top − bottom)，设为 −s 即把正前方投影到 NDC y = s。
     const mapOffset = config?.target ? TRAINING_OFFSET_Y : MAP_PRINCIPAL_OFFSET_Y;
     const wantedOffset =
-      mode.current === 'menu' || mode.current === 'orbit' ? 0 : mode.current === 'map' ? mapOffset : FLIGHT_PRINCIPAL_OFFSET_Y;
+      dock || mode.current === 'menu' || mode.current === 'orbit' ? 0 : mode.current === 'map' ? mapOffset : FLIGHT_PRINCIPAL_OFFSET_Y;
     principalOffset.current += (wantedOffset - principalOffset.current) * Math.min(1, delta * 3);
     if (Math.abs(wantedOffset - principalOffset.current) < 1e-4) principalOffset.current = wantedOffset;
     if (camera.projectionMatrix.elements[9] !== -principalOffset.current) {
