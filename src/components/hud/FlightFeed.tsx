@@ -1,6 +1,6 @@
 import { getLaunchSiteOrDefault } from '@/data/launchSites';
 import { findMission } from '@/data/missions';
-import { useVehicleDefinition } from '@/stores/designStore';
+import { getVehicleOrDefault } from '@/data/vehicles';
 import { DEG2RAD } from '@/game/physics/constants';
 import type { FlightEvent } from '@/game/simulation/types';
 import type { VehicleDefinition } from '@/game/vehicles/types';
@@ -61,7 +61,7 @@ export function FlightFeed() {
   const { language, t } = useI18n();
   const trainingMap = useGameStore(s => s.rendezvousTraining && s.cameraMode === 'map');
   const preview = useSimStore(s => !!s.rendezvous?.planned);
-  const vehicle = useVehicleDefinition(useGameStore((s) => s.vehicleId));
+  const vehicle = getVehicleOrDefault(useGameStore((s) => s.vehicleId));
   const site = getLaunchSiteOrDefault(useGameStore((s) => s.siteId));
   const telemetry = useSimStore((s) => s.telemetry);
   const events = useSimStore((s) => s.events);
@@ -69,7 +69,11 @@ export function FlightFeed() {
   const mission = findMission(useSimStore((s) => s.missionId)) ?? null;
   const missionState = useSimStore((s) => s.mission);
   const guidance = missionFlightHint(telemetry, vehicle, mission, missionState, site.latitudeDeg * DEG2RAD, language);
-  const hint = trainingMap && telemetry?.phase === 'flight' && !telemetry.ignited
+  const assist = telemetry?.stationGuidance;
+  const hint = assist ? { tone: 'info', text: assist === 'ascent'
+    ? t('正在引导入轨。关机后，在地图选择「辅助追站」。', 'Guided ascent. Select Assist transfer on the map after cutoff.')
+    : t('正在追站。速度匹配后，按提示接近至 12 m。', 'Transfer active. After velocity matching, approach to 12 m.') }
+    : trainingMap && telemetry?.phase === 'flight' && !telemetry.ignited
     && telemetry.simTime < 20 && guidance?.tone !== 'warn'
     ? { tone: 'info', text: preview
       ? t('比较右侧的最近距离和速度差。要实际点火，先指向机动方向，再启动发动机。', 'Compare the closest ranges and relative speeds. To burn, align with the maneuver and enable the engine.')

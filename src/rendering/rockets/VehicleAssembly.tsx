@@ -9,7 +9,7 @@ import { eciOrientationToRender, eciToRenderRelative } from '../core/renderSpace
 import { incandescence } from '../effects/reentryVisuals';
 import { EnginePlume } from './EnginePlume';
 import { RocketSectionMesh, createRocketMaterials } from './RocketModel';
-import { type RocketSection, buildRocketLayout } from './rocketLayout';
+import { MS_ORBITAL_LENGTH, type RocketSection, buildRocketLayout } from './rocketLayout';
 
 /** 模型坐标（+Y 为头部）→ 机体系（+X 为头部）：绕 Z 轴旋转 −90°。 */
 const MODEL_TO_BODY = new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), -Math.PI / 2);
@@ -47,6 +47,8 @@ const findDebris = (section: RocketSection, debris: readonly DebrisState[]): Deb
 export function VehicleAssembly({ vehicle }: { vehicle: VehicleDefinition }) {
   const layout = useMemo(() => buildRocketLayout(vehicle), [vehicle]);
   const materials = useMemo(createRocketMaterials, []);
+  const arrays = useRef<Group>(null);
+  const service = vehicle.stages.findIndex(stage => stage.id === 'ms-25-service');
   const outer = useRef<(Group | null)[]>([]);
   const inner = useRef<(Group | null)[]>([]);
 
@@ -64,6 +66,8 @@ export function VehicleAssembly({ vehicle }: { vehicle: VehicleDefinition }) {
       for (const section of layout.sections) if (isAttached(section, snapshot)) base = Math.min(base, section.baseY);
     }
 
+    const joined = snapshot?.vehicle.stages[service]?.attached;
+    if (arrays.current) arrays.current.visible = !!joined && !snapshot?.vehicle.stages[service - 1]?.attached;
     layout.sections.forEach((section, i) => {
       const o = outer.current[i];
       const n = inner.current[i];
@@ -76,7 +80,8 @@ export function VehicleAssembly({ vehicle }: { vehicle: VehicleDefinition }) {
         o.visible = snapshot.vehicle.phase !== 'destroyed';
         eciToRenderRelative(frameState.vehiclePosition, frameState.cameraPosition, o.position);
         eciOrientationToRender(frameState.vehicleAttitude, o.quaternion).multiply(MODEL_TO_BODY);
-        n.position.set(section.offsetX, section.baseY - base - frameState.centerOfMassHeight, section.offsetZ);
+        const shift = joined && (section.kind === 'capsule' || section.kind === 'heat-shield') ? MS_ORBITAL_LENGTH : 0;
+        n.position.set(section.offsetX, section.baseY - base - frameState.centerOfMassHeight - shift, section.offsetZ);
         return;
       }
       const debris = findDebris(section, frameState.debris);
@@ -115,6 +120,25 @@ export function VehicleAssembly({ vehicle }: { vehicle: VehicleDefinition }) {
             }}
           >
             <RocketSectionMesh section={section} materials={materials} />
+            {section.id === 'ms-25-service' && [-1, 1].map(side => (
+              <group key={side} position={[0, section.length + section.overhang - MS_ORBITAL_LENGTH + 1.08, side * 1.11]}
+                rotation={[side * Math.PI / 2, 0, 0]}>
+                <mesh material={materials.metal}><cylinderGeometry args={[0.24, 0.24, 0.09, 24]} /></mesh>
+                <mesh material={materials.dark} position={[0, 0.05, 0]}><cylinderGeometry args={[0.18, 0.18, 0.03, 24]} /></mesh>
+              </group>
+            ))}
+            {section.id === 'ms-25-service' && <group ref={arrays} visible={false}>
+              {[-1, 1].map(side => <group key={side} scale={[side, 1, 1]}>
+                <mesh position={[2, 0.96, 0]} material={materials.alloy}><boxGeometry args={[1.1, 0.08, 0.08]} /></mesh>
+                <mesh position={[3.89, 0.96, 0]} material={materials.metal}><boxGeometry args={[3.44, 1.86, 0.04]} /></mesh>
+                {[0.5, 0.96, 1.42].map(y => <mesh key={y} position={[3.89, y, 0]} material={materials.alloy}>
+                  <boxGeometry args={[3.44, 0.016, 0.064]} />
+                </mesh>)}
+                {[0, 1, 2, 3].map(i => <mesh key={i} position={[2.62 + i * 0.85, 0.96, 0]} material={materials.solar}>
+                  <boxGeometry args={[0.82, 1.8, 0.06]} />
+                </mesh>)}
+              </group>)}
+            </group>}
             {section.plumes.length > 0 && (
               <EnginePlume
                 exits={section.plumes}

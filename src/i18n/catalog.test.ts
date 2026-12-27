@@ -153,7 +153,7 @@ describe('mission result presentation', () => {
       expect(score.items[0]!.label).toMatch(/\p{Script=Han}/u);
     }
     useGameStore.setState({ language: 'zh' });
-    expect(render(FlightSummary)).toContain('同步通信卫星');
+    expect(render(FlightSummary)).toContain('国际空间站交会对接');
     expect(render(FlightSummary)).toContain('最好成绩');
   });
 });
@@ -215,7 +215,7 @@ describe('mission menu presentation', () => {
     expect(html).not.toMatch(/\p{Script=Han}/u);
     expect(html).toContain('Best result');
     expect(html).toContain(' · 1 flight</span>');
-    expect(render(MissionList)).toContain('Completed 1 / 8');
+    expect(render(MissionList)).toContain('Completed 1 / 10');
     useCareerStore.setState({ progress: { 'karman-line': { ...record, attempts: 2 } } });
     expect(render(MissionBriefing)).toContain(' · 2 flights</span>');
     useCareerStore.setState({ progress: { 'karman-line': { ...record, completed: false, bestGrade: null } } });
@@ -226,7 +226,7 @@ describe('mission menu presentation', () => {
     const list = render(MissionList);
     expect(list).toContain('Missions');
     expect(list).not.toMatch(/\p{Script=Han}/u);
-    expect(list.match(/data-testid="mission-(?:karman-line|suborbital-hop|first-orbit|crew-return|orbital-flight|inclined-orbit|polar-orbit|geo-deployment)"/g)).toHaveLength(8);
+    expect(list.match(/data-testid="mission-(?:karman-line|suborbital-hop|first-orbit|crew-return|orbital-flight|inclined-orbit|polar-orbit|gto-injection|geo-deployment|iss-docking)"/g)).toHaveLength(10);
 
     for (const mission of MISSION_CATALOG) {
       useGameStore.setState({ selectedMissionId: mission.id });
@@ -266,7 +266,7 @@ describe('localizeMission', () => {
     }
   });
 
-  it('completely translates all eight missions without changing any gameplay data', () => {
+  it('completely translates all ten missions without changing any gameplay data', () => {
     const original = structuredClone(MISSION_CATALOG);
     const expected = [
       ['karman-line', 'Cross the Kármán Line', 3, 2, 3, 5],
@@ -276,7 +276,9 @@ describe('localizeMission', () => {
       ['orbital-flight', 'Crewed Orbital Flight', 3, 2, 5, 4],
       ['inclined-orbit', 'Target Inclination', 4, 1, 5, 5],
       ['polar-orbit', 'Polar Orbit', 4, 1, 5, 5],
+      ['gto-injection', 'Geostationary Transfer Orbit Injection', 3, 2, 3, 4],
       ['geo-deployment', 'Orbital Frontier: Geostationary Communications Satellite', 4, 5, 3, 6],
+      ['iss-docking', 'ISS Rendezvous and Docking', 3, 2, 3, 3],
     ];
     const localized = MISSION_CATALOG.map((mission) => localizeMission(mission, 'en'));
     expect(localized.map((mission) => [
@@ -289,7 +291,7 @@ describe('localizeMission', () => {
       scoring: counts.scoring + mission.scoring.length,
       flightPlan: counts.flightPlan + mission.flightPlan.length,
     }), { missions: 0, briefing: 0, objectives: 0, scoring: 0, flightPlan: 0 })).toEqual({
-      missions: 8, briefing: 30, objectives: 15, scoring: 32, flightPlan: 40,
+      missions: 10, briefing: 36, objectives: 19, scoring: 38, flightPlan: 47,
     });
 
     localized.forEach((mission, index) => {

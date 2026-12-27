@@ -1,3 +1,4 @@
+import { LayoutControls } from './PanelLayout';
 import { julianDateAt } from '@/game/physics/ephemeris/time';
 import type { Telemetry } from '@/game/telemetry/telemetry';
 import { useI18n } from '@/i18n';
@@ -41,7 +42,7 @@ const phaseLabel = (t: Telemetry | null, language: Language): PhaseLabel => {
 };
 
 /** 顶部状态栏：任务阶段、任务时钟、UTC、实测性能。 */
-export function TopBar() {
+export function TopBar({ schedule = false, toggleSchedule }: { schedule?: boolean; toggleSchedule?: () => void } = {}) {
   const { language, t } = useI18n();
   const telemetry = useSimStore((s) => s.telemetry);
   const epoch = useSimStore((s) => s.epochJulianDate);
@@ -54,7 +55,7 @@ export function TopBar() {
   const missionTime = telemetry?.missionTime ?? null;
 
   return (
-    <header className="panel-frame pointer-events-auto flex h-12 items-center justify-between gap-4 rounded-lg px-4 backdrop-blur-md" data-testid="top-bar">
+    <header className="relative z-20 panel-frame pointer-events-auto flex h-12 items-center justify-between gap-4 rounded-lg px-4 backdrop-blur-md" data-testid="top-bar">
       <div className="flex items-center gap-4">
         <div className="flex items-baseline gap-2">
           <span className="text-[13px] font-bold tracking-[0.22em] text-ink">ORBITAL FRONTIER</span>
@@ -66,8 +67,9 @@ export function TopBar() {
         </span>
       </div>
 
-      <div className="flex items-center gap-6">
-        <div className="flex items-baseline gap-2" title={t('任务时间：自起飞瞬间开始计时', 'Mission elapsed time: measured from liftoff')}>
+      <button type="button" data-testid="timeline-toggle" aria-expanded={schedule} onClick={toggleSchedule}
+        className="flex items-center gap-3 rounded px-1 hover:bg-data/10">
+        <span className="flex items-baseline gap-2" title={t('任务时间：自起飞瞬间开始计时', 'Mission elapsed time: measured from liftoff')}>
           <span className="text-[10px] tracking-[0.18em] text-ink-faint">MET</span>
           <span className="readout text-[20px] font-semibold text-ink" data-testid="mission-clock">
             {formatMissionTime(missionTime)}
@@ -75,16 +77,17 @@ export function TopBar() {
           {missionTime === null && (
             <span className="rounded-sm bg-warn/15 px-1.5 py-0.5 text-[10px] font-semibold whitespace-nowrap text-warn">{t('HOLD · 待命', 'HOLD')}</span>
           )}
-        </div>
-        <div className="hidden flex-col items-end leading-tight lg:flex">
+        </span>
+        <span className="hidden flex-col items-end leading-tight lg:flex">
           <span className="readout text-[12px] text-ink-dim" data-testid="utc-clock">
             {epoch === null ? '—' : formatUtc(julianDateAt(epoch, simTime))}
           </span>
           <span className="readout text-[10px] text-ink-faint" data-testid="sim-elapsed">
             {t('模拟历时', 'Sim elapsed')} {formatDuration(simTime)}
           </span>
-        </div>
-      </div>
+        </span>
+        <span className="text-xs whitespace-nowrap text-data">{t('时间表','Schedule')} {schedule ? '▴' : '▾'}</span>
+      </button>
 
       <div className="flex items-center gap-3">
         <div className="hidden flex-col items-end leading-tight md:flex" title={t('实测帧率；物理计算位置', 'Measured frame rate; physics execution location')}>
@@ -95,6 +98,7 @@ export function TopBar() {
             {t('物理：', 'Physics: ')}{execution === 'worker' ? 'Web Worker' : execution === 'main-thread' ? t('主线程（降级）', 'Main thread (fallback)') : '—'}
           </span>
         </div>
+        <LayoutControls />
         <HudButton onClick={() => simRuntime.restart()} title={t('回到发射台，重新开始本次飞行', 'Return to the launch pad and restart this flight')} testId="restart-button">
           {t('重新发射', 'Relaunch')}
         </HudButton>

@@ -15,8 +15,8 @@ import { deriveTelemetry } from '../telemetry/telemetry';
 import { createMissionState, updateMission, missionMetrics } from './tracker';
 import { scoreMission } from './scoring';
 
-it('测试驾驶员完成从发射到 GEO 卫星部署的全部流程', () => {
-  const mission = findMission('geo-deployment')!;
+it.each(['gto-injection', 'geo-deployment'])('测试驾驶员从发射台飞完 %s', (id) => {
+  const mission = findMission(id)!;
   const config = createFlightConfig(getVehicleOrDefault(mission.vehicleId), launchSiteGeodetic(getLaunchSiteOrDefault(mission.siteId)));
   const sim = new Simulation(config);
   const ascent = new HandFlownPilot(sim, config, { targetAltitude: 200_000, kickAngleDeg: 1, kickSpeed: 100, maxGLoad: 5, pitchStepDeg: 2, decisionInterval: 2 });
@@ -89,7 +89,14 @@ it('测试驾驶员完成从发射到 GEO 卫星部署的全部流程', () => {
   const score = scoreMission(mission, state, missionMetrics(mission, state, input));
   expect(state.status, JSON.stringify({ state, orbit: input.telemetry.orbit })).toBe('success');
   expect(state.objectives.every((objective) => objective.status === 'done')).toBe(true);
-  expect(input.telemetry.synchronous?.geo).toBe(true);
-  expect(sim.deployedAt).not.toBeNull();
+  if (id === 'gto-injection') {
+    expect(maneuvers).toBe(1);
+    expect(sim.deployedAt).toBeNull();
+    expect(input.telemetry.orbit!.periapsisAltitude).toBeLessThan(1_000_000);
+    expect(missionMetrics(mission, state, input)['gto-error']).toBeLessThan(100_000);
+  } else {
+    expect(input.telemetry.synchronous?.geo).toBe(true);
+    expect(sim.deployedAt).not.toBeNull();
+  }
   expect(score.total).toBeGreaterThanOrEqual(85);
 }, 60_000);

@@ -1,3 +1,5 @@
+import { localizeBilingual, localizeEnglish } from '@/i18n/translations';
+import { TrimLab } from './TrimLab';
 import { useMemo, useState } from 'react';
 import { CELESTIAL_BODIES, type BodyId, circularOrbitAt, findBody } from '@/data/celestialBodies';
 import { VEHICLE_CATALOG } from '@/data/vehicles';
@@ -7,7 +9,7 @@ import { type PlanetId, findPlanet } from '@/game/interplanetary/planets';
 import { RAD2DEG } from '@/game/physics/constants';
 import { unixMsFromJulianDate } from '@/game/physics/ephemeris/time';
 import { TrajectoryDiagram } from './TrajectoryDiagram';
-import { type Bilingual, type WikiArticle, type WikiBlock, type WikiCategory, type WikiWidget, WIKI_ARTICLES, WIKI_CATEGORY_LABEL, findWikiArticle } from '@/data/wiki';
+import { type WikiArticle, type WikiBlock, type WikiCategory, type WikiWidget, WIKI_ARTICLES, WIKI_CATEGORY_LABEL, findWikiArticle } from '@/data/wiki';
 import { idealDeltaV } from '@/game/physics/propulsion/engine';
 import { analyzeVehicle } from '@/game/vehicles/analysis';
 import { useI18n } from '@/i18n';
@@ -15,9 +17,9 @@ import type { Language } from '@/i18n/locale';
 import { useGameStore } from '@/stores/gameStore';
 import { formatMass, formatNumber } from '@/utils/format';
 
-const pick = (text: Bilingual, language: Language): string => (language === 'en' ? text[1] : text[0]);
+const pick = localizeBilingual;
 
-const CATEGORIES: readonly WikiCategory[] = ['theory', 'bodies', 'showcase'];
+const CATEGORIES: readonly WikiCategory[] = ['practice', 'theory', 'bodies', 'showcase'];
 
 /** 知识库目录：按"原理 / 天体"分组。 */
 export function WikiIndex() {
@@ -122,7 +124,7 @@ function VehicleDeltaVTable() {
             const mass = formatMass(perf.liftoffMass);
             return (
               <tr key={vehicle.id} className="border-t border-line/50 text-ink-dim">
-                <td className="py-1 pr-2 text-ink">{language === 'en' ? vehicle.name : vehicle.nameZh}</td>
+                <td className="py-1 pr-2 text-ink">{language !== 'zh' ? vehicle.name : vehicle.nameZh}</td>
                 <td className="py-1 pr-2">{vehicle.stages.length}</td>
                 <td className="py-1 pr-2">
                   {mass.value} {mass.unit}
@@ -167,7 +169,7 @@ function OrbitCalculator() {
               data-testid={`orbit-body-${b.id}`}
               className={`rounded border px-2 py-0.5 text-[11px] transition-colors ${b.id === bodyId ? 'border-data bg-data/10 text-data' : 'border-line text-ink-dim hover:border-data-dim'}`}
             >
-              {language === 'en' ? b.name : b.nameZh}
+              {language === 'zh' ? b.nameZh : language === 'en' ? b.name : localizeEnglish(b.name, language)}
             </button>
           ))}
         </div>
@@ -196,7 +198,7 @@ function VoyagerTour() {
     const dates = [route.launchJd, ...route.encounters.map((e) => e.jd)];
     return evaluateRoute(sequence, dates, { parkingAltitude: 200_000, arrival: 'flyby', captureAltitude: 0, table: 'table1' });
   }, [route]);
-  const name = (body: PlanetId) => (language === 'en' ? findPlanet(body).name : findPlanet(body).nameZh);
+  const name = (body: PlanetId) => (language === 'zh' ? findPlanet(body).nameZh : language === 'en' ? findPlanet(body).name : localizeEnglish(findPlanet(body).name, language));
   if (!solution) return null;
   return (
     <div className="flex flex-col gap-2 rounded-md border border-line/80 bg-void/40 p-2.5" data-testid="wiki-voyager">
@@ -210,7 +212,7 @@ function VoyagerTour() {
             data-testid={`wiki-voyager-${r.id}`}
             className={`rounded border px-2 py-0.5 text-[11px] transition-colors ${r.id === id ? 'border-data bg-data/10 text-data' : 'border-line text-ink-dim hover:border-data-dim'}`}
           >
-            {language === 'en' ? r.name : r.nameZh}
+            {language !== 'zh' ? r.name : r.nameZh}
           </button>
         ))}
       </div>
@@ -261,6 +263,7 @@ const WIDGETS: Record<WikiWidget, () => React.JSX.Element | null> = {
   'vehicle-deltav': VehicleDeltaVTable,
   'orbit-calculator': OrbitCalculator,
   'voyager-tour': VoyagerTour,
+  'trim-lab': TrimLab,
 };
 
 function Block({ block, language }: { block: WikiBlock; language: Language }) {
@@ -367,7 +370,7 @@ function ArticleBody({ article }: { article: WikiArticle }) {
         </div>
         <p className="text-[10px] leading-relaxed text-ink-faint" data-testid="wiki-sources">
           {t('资料来源：', 'Sources: ')}
-          {article.sources.join(language === 'en' ? '; ' : '；')}
+          {article.sources.join(language !== 'zh' ? '; ' : '；')}
         </p>
       </footer>
     </>

@@ -1,7 +1,8 @@
+import { IssStation } from './IssStation';
 import { Canvas } from '@react-three/fiber';
 import { Suspense } from 'react';
 import { getLaunchSiteOrDefault } from '@/data/launchSites';
-import { useVehicleDefinition } from '@/stores/designStore';
+import { getVehicleOrDefault } from '@/data/vehicles';
 import { vehicleHeight } from '@/game/vehicles/analysis';
 import { type GraphicsQuality, useGameStore } from '@/stores/gameStore';
 import { CameraRig } from './cameras/CameraRig';
@@ -28,8 +29,9 @@ const MAX_DPR: Record<GraphicsQuality, number> = { low: 1, medium: 1.5, high: 2 
  */
 export function SceneRoot() {
   const quality = useGameStore((s) => s.quality);
-  const vehicle = useVehicleDefinition(useGameStore((s) => s.vehicleId));
+  const vehicle = getVehicleOrDefault(useGameStore((s) => s.vehicleId));
   const site = getLaunchSiteOrDefault(useGameStore((s) => s.siteId));
+  const showStation = useGameStore(s => s.missionId === 'iss-docking' || (!s.missionId && !s.rendezvousTraining && s.screen === 'flight'));
   const shadows = quality !== 'low';
 
   return (
@@ -41,7 +43,11 @@ export function SceneRoot() {
       shadows={shadows ? 'percentage' : false}
       gl={{ antialias: quality !== 'low', alpha: false, stencil: false, powerPreference: 'high-performance' }}
       camera={{ fov: 45, near: 0.5, far: 1e7, position: [0, 0, 0] }}
-      onCreated={({ gl }) => gl.setClearColor(0x000000, 1)}
+      onCreated={({ gl, raycaster }) => {
+        gl.setClearColor(0x000000, 1);
+        // Line2 的命中宽度在可见线宽之外再放宽 8 个 CSS 像素，便于双击选点。
+        raycaster.params.Line2 = { threshold: 8 };
+      }}
     >
       <FrameDriver />
       <CameraRig />
@@ -50,6 +56,7 @@ export function SceneRoot() {
         <Planet />
         <SceneLighting shadows={shadows} shadowExtent={Math.max(70, vehicleHeight(vehicle) * 1.4)} />
         <LaunchSite site={site} vehicle={vehicle} shadows={shadows} />
+        {showStation && <IssStation />}
         <VehicleAssembly vehicle={vehicle} />
         <Parachute vehicle={vehicle} />
         <ReentryGlow vehicle={vehicle} />

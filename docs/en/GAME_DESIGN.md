@@ -2,7 +2,7 @@
 
 [简体中文](../../GAME_DESIGN.md)
 
-> Stage 7 in progress (2026-11-17): group 1 (rocket design and saves) has been accepted; 824 unit tests and 11 related browser tests pass. See the [group 1 report](./stage-7-group-1-report.md) and the [implementation plan](./stage-7-plan.md).
+> 2026-12-14: Flight panels can be moved and locked. Custom manoeuvres preview live. The rocket designer has been removed. Earlier reports are historical.
 
 This document describes the gameplay, missions, controls and interface design of Orbital Frontier. Every section states its current implementation status:
 **[Implemented]**, **[Partly implemented]** or **[Planned]**. Content marked as planned does not exist in the current version.
@@ -18,7 +18,7 @@ A browser-based space-flight simulation game built on real physical laws, balanc
 ## 2. Core game loop
 
 ```
-Choose mission → Choose/design rocket → Set launch parameters → Enter launch pad → Ignite and lift off → Control the ascent
+Choose mission → Choose vehicle → Set launch parameters → Enter launch pad → Ignite and lift off → Control the ascent
    ↑                                                                                                         ↓
 Unlock new missions and technology ← Mission evaluation ← Return or keep flying ← Orbital mission ← Orbit insertion ← Staging
 ```
@@ -33,16 +33,15 @@ Unlock new missions and technology ← Mission evaluation ← Return or keep fly
 | Missions with specified orbits (specified inclination, polar orbit) | [Implemented] See the mission list in section 3 |
 | GTO / GEO missions, manoeuvre-node planning | [Implemented] |
 | Re-entry and return (thermal protection, parachutes) | [Implemented] De-orbit, separate the propulsion stage, re-enter with the shield forward (ballistic or trimmed), deploy the parachute and land; every wrong action has its own physical consequence |
-| Choose a mission, mission evaluation, unlock the next mission | [Implemented] Eight missions; grades S / A / B / C / F; progress saved |
+| Choose a mission, mission evaluation, unlock the next mission | [Implemented] Nine missions; grades S / A / B / C / F; progress saved |
 | Choosing the rocket and setting launch parameters in mission mode | [Not implemented] The rocket and launch site of each mission are fixed; free choice is in "Free flight" |
-| Design a rocket | [Partly implemented] Recombination of complete modules, performance preview, blueprint saving and free test flight |
 | Unlock technology | [Planned] There is no part tech tree |
 
 ## 3. Game modes [Partly implemented]
 
 | Mode | Contents | Status |
 | --- | --- | --- |
-| Mission mode | Complete missions in order and get scored, gradually unlocking later missions | [Implemented] Eight missions |
+| Mission mode | Complete missions in order and get scored, gradually unlocking later missions | [Implemented] Nine missions |
 | Sandbox mode ("Free flight") | Freely choose rocket, launch site and starting point, with no objectives or scoring | [Implemented]; customising launch time, payload and target orbit is planned |
 | Tutorial mode | Automatic launch guidance, gravity turn, reaching orbit, explanation of orbital parameters, re-entry teaching, failure analysis | [Partly implemented] There is no separate tutorial mode or automatic launch guidance; teaching content is placed in mission mode as mission briefings, flight steps and operation hints |
 
@@ -57,7 +56,8 @@ Unlock new missions and technology ← Mission evaluation ← Return or keep fly
 | 5 | Crewed orbital flight | Soyuz-2.1a / Baikonur | Reach orbit and confirm, then return and land | Mission 4 |
 | 6 | Orbit at a given inclination | Soyuz-2.1a / Baikonur | Same as mission 3, plus inclination 51.6° ± 2° (the orbital plane of the International Space Station) | Mission 3 |
 | 7 | Polar orbit | Atlas V 401 / Vandenberg | Same as mission 3, plus inclination 90° ± 3° | Mission 6 |
-| 8 | Synchronous communications satellite | Atlas V 401 / Cape Canaveral | Parking orbit → GTO → GEO → deployment → GEO after deployment | Mission 3 |
+| 8 | Geostationary transfer orbit injection | Atlas V 401 / Cape Canaveral | Parking orbit → GTO | Mission 3 |
+| 9 | Synchronous communications satellite | Atlas V 401 / Cape Canaveral | Parking orbit → GTO → GEO → deployment → GEO after deployment | Mission 3 |
 
 Each mission teaches one new thing: vertical flight and recovery → timing and trajectory of tilting → gravity turn and reaching orbit → de-orbit and re-entry → chaining them together →
 launch azimuth → cancelling the Earth's rotation.
@@ -101,6 +101,7 @@ changing rocket and launch site in mission mode.
 | Rocket | Configuration | Role |
 | --- | --- | --- |
 | Mercury-Redstone | Single stage (A-7, constant thrust) + Mercury capsule | Suborbital: breaking the Kármán line, ballistic flight and re-entry training |
+| Soyuz MS-25 | Soyuz-2.1a with a three-seat spacecraft | Free flight, about 7,152 kg at launch for the spacecraft alone |
 | Soyuz-2.1a | Four parallel boosters + core stage + third stage + Soyuz MS crewed spacecraft (service module and orbital module + descent capsule) | Crewed low-Earth-orbit missions |
 | Atlas V 401 | RD-180 core stage (throttleable 47–100%) + Centaur upper stage + 4 m fairing + communications satellite | Polar orbit, geosynchronous transfer orbit and geostationary orbit |
 
@@ -108,11 +109,10 @@ The engine thrust, specific impulse, throttle range and stage masses of the thre
 
 Rockets are defined by data (dry mass, propellant mass, engine, dimensions, aerodynamic and thermal-protection parameters of each stage).
 The 3D model, mass, thrust-to-weight ratio, Δv and flight performance are all derived from the same data; changing a parameter changes both shape and performance.
-The design workshop reuses these complete modules and can assemble a rocket of 1–4 stages and one payload; it does not yet split engines and tanks, and does not modify the physics parameters of a module. When adjacent modules have different diameters, only combinations that already stacked that way in the prototypes are allowed (real interstages); parallel boosters can be attached only below the original core stage; the native wide-shoulder fairing configuration is kept.
 
 The real rockets leave no margin for keyboard piloting: after a manual orbit insertion Soyuz-2.1a has only one or two hundred m/s left (including the propellant of the spacecraft's service module),
 so the turn angle and heading must be flown fairly accurately; after putting a 1.8 t satellite into orbit the Atlas V 401 has about 4 km/s left, which is used for the GTO injection and GEO circularisation.
-To practise manoeuvres in orbit freely, use the "Low Earth orbit 200 km" starting point, or assemble your own configuration in the rocket design workshop.
+For orbital practice, start in low Earth orbit at 200 km.
 
 Heat resistance of each component [Implemented]:
 
@@ -270,7 +270,7 @@ and see the orbit shape change in real time.
 - On entering the map the view frames automatically (the whole orbit lands in the upper centre of the screen); afterwards you can drag to rotate and scroll to zoom.
 - A suborbital orbit draws only the arc above the ground; an escape orbit is drawn out to 60 Earth radii.
 - The green target reference orbit, the purple manoeuvre preview and nodes, and the ground track of the next revolution are implemented. Double-click the cyan orbit to pick a point and then edit the velocity increments; no drag handles are provided.
-- Predicted encounters are not implemented. The ground-track plane map has a graticule and no land base map.
+- Hide Earth in Map views to hide the ground track and pick a point on the far side of the orbit.
 
 ## 7. Interface
 
@@ -285,7 +285,6 @@ The left panel has four tabs, with the graphics-quality setting and the "Unlock 
 | --- | --- |
 | Missions (default) | Mission list: number, name, rocket and launch site, status (locked / unfinished / grade and best result). On the right is the briefing of the selected mission: background, objectives, scoring items and notes, flight steps, launch-azimuth note, "Start mission" |
 | Free flight | Rocket card (stages, height, lift-off mass, ideal Δv), launch site, starting point (launch pad / low Earth orbit), enter the launch pad |
-| Rocket design | Complete module assembly, performance preview, blueprint saving/import/export, use for free flight |
 | Flight log | Telemetry review; the last 50 flights: date, mission or "Free flight", rocket and launch site, outcome, grade, maximum altitude and g-load, orbit or downrange |
 
 The background is the live-rendered Earth, with the selected launch site shown as a marker, and it can be dragged to rotate.
@@ -398,13 +397,14 @@ Completing all objectives is worth 70 points, period accuracy 15 points, sub-sat
 The advanced panel of the map offers four kinds of drafts and custom three-component nodes, showing the node countdown, estimated full-thrust duration, suggested ignition time, remaining increment, predicted apsides and inclination.
 The user can double-click the orbit to pick a point, fill in the three components and "Update selected node", or enter a delay to create a new one. Plan first, then point, then burn and cut off manually.
 The plan is an instantaneous-impulse approximation, so the orbit must be checked after a finite-duration burn. There is no automatic execution of manoeuvres, automatic ascent or automatic roll.
-The difference between GSO and GEO, the longitude swing and the constraint that no correction is possible after deployment are shown directly. The content added in stages 6 and 7 (manoeuvre panel, synchronous satellite mission, rocket design workshop, telemetry review) supports Chinese and English like the original seven missions.
+The difference between GSO and GEO, the longitude swing and the constraint that no correction is possible after deployment are shown directly. The content added in stages 6 and 7 (manoeuvre panel, synchronous satellite mission, telemetry review) supports Chinese and English like the original seven missions.
 
 When a node is created or modified, the map automatically re-frames to fit the current orbit and the manoeuvre preview; afterwards you can still drag and zoom manually.
 
-## Stage 7: design workshop and telemetry review
+## Stage 7: flight panels and telemetry review
 
-The design workshop provides template copying, naming, adding/removing/reordering of 1–4 stage modules and payload selection; performance is always computed from the compiled definition. Up to 20 blueprints, backups of at most 64 KB, and importing a different content under an existing identifier is refused rather than overwritten. A failed save does not modify the saved version in memory. The game's module parameters are fixed, and no arbitrary thrust or mass editing is offered.
+Move and lock side panels. Adjust manoeuvre sliders to see the predicted orbit before applying the node.
+
 
 The flight log can expand a telemetry review with playback speeds of 1×/10×/100×, or the time axis can be dragged directly. When an archive is missing or corrupted the reason is shown. Curves have at most 720 points and events at most 200, following the down-sampling strategy of the recorder; the number of samples and the linear-interpolation limitation are displayed. The review speed here is independent of the physics time warp.
 

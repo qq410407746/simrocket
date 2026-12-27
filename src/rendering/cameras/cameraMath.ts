@@ -245,6 +245,7 @@ export const mapViewFor = (
     case 'plane': return view(normal.z < 0 ? scale(normal, -1) : normal);
     case 'side': return view(normalize(cross(UNIT_Z, normal), UNIT_X));
     case 'north': return view(UNIT_Z);
+    case 'station':
     case 'craft': return view(position, Math.max(3 * EARTH.RADIUS, length(position) * 1.6));
     case 'node': return node ? view(node, Math.max(3 * EARTH.RADIUS, length(node) * 1.6)) : current;
     case 'left': return shift(15, 0);

@@ -1,4 +1,4 @@
-import { useVehicleDefinition } from '@/stores/designStore';
+import { getVehicleOrDefault } from '@/data/vehicles';
 import { TIME_WARP_LEVELS } from '@/game/simulation/types';
 import type { Telemetry } from '@/game/telemetry/telemetry';
 import type { VehicleDefinition } from '@/game/vehicles/types';
@@ -19,12 +19,13 @@ const CAMERA_LABEL: Record<CameraMode, { text: [string, string]; hint: [string, 
 };
 
 /** 时间控制：暂停与时间倍率。超过当前物理状态允许上限的档位不可选。 */
-function TimeControls() {
+export function TimeControls() {
   const { t } = useI18n();
   const paused = useSimStore((s) => s.paused);
   const timeWarp = useSimStore((s) => s.timeWarp);
   const maxTimeWarp = useSimStore((s) => s.maxTimeWarp);
   const simRate = useSimStore((s) => s.simRate);
+  const assisted = useSimStore(s => !!s.telemetry?.stationGuidance || !!s.telemetry?.docking);
   const lagging = !paused && simRate < timeWarp * 0.95;
 
   return (
@@ -53,6 +54,7 @@ function TimeControls() {
             title={
               allowed
                 ? t('时间倍率（快捷键 , 与 .）', 'Time warp (, and .)')
+                : assisted ? t(`当前最高 ${maxTimeWarp}×，由飞行阶段和控制方式决定`, `Current limit ${maxTimeWarp}× based on flight phase and controls`)
                 : t(`当前最高 ${maxTimeWarp}×：发动机工作或操纵时限 5×，稠密大气内限 10×`, `Current limit: ${maxTimeWarp}×. Engines or steering: 5×; dense atmosphere: 10×`)
             }
             testId={`warp-${warp}`}
@@ -122,7 +124,7 @@ const stageAction = (t: Telemetry | null, vehicle: VehicleDefinition, language: 
 /** 飞行控制：点火/分级、节流阀、抛整流罩、开伞、抛防热大底。姿态由键盘控制（见导航球下方的键位说明）。 */
 function FlightControls() {
   const { language, t: tr } = useI18n();
-  const vehicle = useVehicleDefinition(useGameStore((s) => s.vehicleId));
+  const vehicle = getVehicleOrDefault(useGameStore((s) => s.vehicleId));
   const t = useSimStore((s) => s.telemetry);
   const action = stageAction(t, vehicle, language);
   const active = t?.phase === 'prelaunch' || t?.phase === 'flight';
@@ -253,10 +255,11 @@ function CameraControls() {
 
 /** 底部控制条。 */
 export function ControlBar() {
+  const guided = useSimStore(s => !!s.telemetry?.stationGuidance);
   return (
     <footer className="flex flex-wrap items-end justify-between gap-3">
       <TimeControls />
-      <FlightControls />
+      {!guided && <FlightControls />}
       <CameraControls />
     </footer>
   );

@@ -107,7 +107,8 @@ export function Planet() {
   );
 
   useFrame(() => {
-    if (!frameState.valid) return;
+    material.visible = !frameState.earthHidden;
+    if (!frameState.valid || !material.visible) return;
     const u = material.uniforms;
     const cam = frameState.cameraPosition;
     const r = length(cam);

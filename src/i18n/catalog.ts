@@ -1,3 +1,4 @@
+import { localizeEnglish } from './translations';
 import type { MissionDefinition, ScoreItemDefinition } from '@/game/missions/types';
 import type { Language } from './locale';
 
@@ -174,6 +175,47 @@ const ENGLISH_MISSIONS: Readonly<Record<string, MissionPresentation>> = {
       'When periapsis is above 150 km and inclination is within 90° ± 3°, press X to shut down and hold for 10 seconds.',
     ],
   },
+  'iss-docking': {
+    title: 'ISS Rendezvous and Docking',
+    summary: 'Fly Soyuz MS-25 from 200 m behind the station to a 12 m hold, then dock gently.',
+    briefing: [
+      'Start on final approach. The ISS follows a teaching orbit at 400 km and 51.6° with an aft port. Phase and capture limits are scenario settings.',
+      'Matching altitude does not cancel drift. Translation assist uses service module fuel. Main engine and staging are inhibited. Manage alignment and closing speed.',
+      'Contact requires positive closure up to 0.15 m/s, lateral speed up to 0.05 m/s, offset within 20 cm, alignment within 3° and relative rotation within 0.5°/s.',
+    ],
+    objectives: { hold: 'Hold for 5 seconds', dock: 'Dock gently' },
+    scoring: {
+      objectives: { label: 'Docking', note: 'Hold station and achieve safe capture.' },
+      speed: { label: 'Contact speed', note: 'Full marks at or below 0.105 m/s.' },
+      offset: { label: 'Port offset', note: 'Full marks within 5 cm at contact.' },
+    },
+    flightPlan: [
+      'Align with the port and approach the 12 m hold point. Use 10× to speed up.',
+      'Wait for five stable seconds and select slow docking when cleared.',
+      'Switch from fast to slow early. Brake or retreat to 12 m to realign.',
+    ],
+  },
+  'gto-injection': {
+    title: 'Geostationary Transfer Orbit Injection',
+    summary: 'Launch into a low parking orbit and restart Centaur to raise apoapsis to synchronous altitude.',
+    briefing: [
+      'Launch Atlas V 401 east from Cape Canaveral. Wait for parking orbit confirmation before restarting Centaur.',
+      'Burn prograde near periapsis to raise the opposite side of the orbit. A GTO reaches synchronous altitude at apoapsis while periapsis stays close to Earth.',
+      'Aim for an apoapsis of about 35,793 km (±1,000 km) and periapsis of 100–1,000 km. Coast for ten seconds. No circularization or deployment is required.',
+    ],
+    objectives: { parking: 'Establish a parking orbit', gto: 'Inject into geostationary transfer orbit' },
+    scoring: {
+      objectives: { label: 'Transfer', note: 'Confirm the parking orbit and then the transfer orbit.' },
+      accuracy: { label: 'Apoapsis accuracy', note: 'Full marks within 100 km of synchronous altitude.' },
+      load: { label: 'Peak g-load', note: 'Full marks at or below 5 g.' },
+    },
+    flightPlan: [
+      'Launch east and tilt 1° at 100 m/s. Hold prograde, throttle down near 5 g, stage and jettison the fairing.',
+      'Shut down with periapsis above 150 km and wait for parking orbit confirmation.',
+      'Plan GTO injection on the map. Point at the maneuver and ignite half a burn duration early. Check apoapsis and trim prograde to about 35,793 km.',
+      'Coast for ten seconds to confirm GTO. Compare the two apsis altitudes.',
+    ],
+  },
   'geo-deployment': {
     title: 'Orbital Frontier: Geostationary Communications Satellite',
     summary: 'Atlas V 401: parking orbit → GTO → apoapsis circularization and inclination correction → satellite deployment.',
@@ -211,16 +253,20 @@ export const localizeMission = (mission: MissionDefinition, language: Language):
   if (language === 'zh') return mission;
   const text = ENGLISH_MISSIONS[mission.id];
   if (!text) return mission;
+  const translate = (value: string): string => language === 'en' ? value : localizeEnglish(value, language);
   return {
     ...mission,
-    title: text.title,
-    summary: text.summary,
-    briefing: text.briefing,
-    flightPlan: text.flightPlan,
+    title: translate(text.title),
+    summary: translate(text.summary),
+    briefing: text.briefing.map(translate),
+    flightPlan: text.flightPlan.map(translate),
     objectives: mission.objectives.map((objective) => ({
       ...objective,
-      title: text.objectives[objective.id] ?? objective.title,
+      title: text.objectives[objective.id] ? translate(text.objectives[objective.id]!) : objective.title,
     })),
-    scoring: mission.scoring.map((item) => ({ ...item, ...text.scoring[item.id] })),
+    scoring: mission.scoring.map((item) => {
+      const presentation = text.scoring[item.id];
+      return presentation ? { ...item, label: translate(presentation.label), note: translate(presentation.note) } : item;
+    }),
   };
 };

@@ -1,3 +1,4 @@
+import { ORBIT_COLORS } from '@/data/orbitColors';
 import { ManeuverPanel } from './ManeuverPanel';
 import { useI18n } from '@/i18n';
 import { useGameStore } from '@/stores/gameStore';
@@ -13,6 +14,8 @@ export function MapOverlay() {
   const mapMode = useGameStore((s) => s.cameraMode === 'map');
   const phase = useSimStore((s) => s.telemetry?.phase ?? 'prelaunch');
   const simTime = useSimStore((s) => s.telemetry?.simTime ?? 0);
+  const station = useGameStore(s => !s.missionId && !s.rendezvousTraining);
+  const guided = useSimStore(s => !!s.telemetry?.stationGuidance);
   const impact = useSimStore((s) => s.predictedImpact);
   const orbit = useSimStore((s) => s.telemetry?.orbit ?? null);
   if (!mapMode) return null;
@@ -25,19 +28,25 @@ export function MapOverlay() {
         <span className="text-[9px] tracking-[0.2em] text-data-dim">ORBIT MAP</span>
       </div>
       {phase !== 'flight' ? (
-        <p className="text-ink-faint">{phase === 'prelaunch' ? t('起飞后显示轨道。', 'Orbit shown after liftoff.') : t('飞行已结束。', 'Flight has ended.')}</p>
+        <p className="text-ink-faint">{phase === 'prelaunch' ? station
+          ? t('起飞后显示飞船轨道。绿色菱形标出国际空间站。地球遮挡时，可点「跟踪 ISS」或「隐藏地球」。', 'Orbit shown after liftoff. The green diamond marks ISS. Track ISS or hide Earth to see the far side.')
+          : t('起飞后显示轨道。', 'Orbit shown after liftoff.') : t('飞行已结束。', 'Flight has ended.')}</p>
       ) : (
         <>
           <ManeuverPanel />
-          <p className="my-1.5 text-[11px] text-[#c4a5ff]">{t('紫色为机动预览，双击青色轨道选点。', 'Purple previews the burn. Double-click the cyan orbit to add a node.')}</p>
+          {!guided && <p className="my-1.5 text-[11px]" style={{ color: ORBIT_COLORS.planned }}>{t('紫色为机动预览，双击青色轨道选点。', 'Purple previews the burn. Double-click the cyan orbit to add a node.')}</p>}
           <ul className="flex flex-col gap-1 text-ink-dim">
             <li className="flex items-center gap-2">
-              <span className="h-0.5 w-5 rounded bg-data" aria-hidden />
+              <span className="h-[3px] w-5 rounded" style={{ backgroundColor: ORBIT_COLORS.current }} aria-hidden />
               {t('当前轨道（不计阻力的二体轨道）', 'Current orbit (two-body, no drag)')}
             </li>
             <li className="flex items-center gap-2">
-              <span className="h-0.5 w-5 rounded bg-warn" aria-hidden />
+              <span className="h-[3px] w-5 rounded" style={{ backgroundColor: ORBIT_COLORS.predicted }} aria-hidden />
               {t('预测轨迹（含大气阻力）', 'Predicted path (with drag)')}
+            </li>
+            <li className="flex items-center gap-2">
+              <span className="h-[3px] w-5 rounded" style={{ backgroundColor: ORBIT_COLORS.target }} aria-hidden />
+              {station ? t('国际空间站轨道', 'ISS orbit') : t('目标轨道（如有）', 'Target orbit (if present)')}
             </li>
             <li className="flex items-center gap-2">
               <span className="w-5 text-center font-bold text-data" aria-hidden>

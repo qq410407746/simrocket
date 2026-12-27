@@ -257,7 +257,7 @@ Performance design already adopted:
 | Orbital and return missions have no browser end-to-end tests | Covered by the test pilots in unit tests; "Continue flying" on the result panel has no end-to-end test | Can be added in a test environment with a GPU |
 | Oblique launches need "oblique" key presses | No roll programme: flying north-east, lowering the nose is `W + D` and correcting inclination is `W + A` / `S + D` | Add a roll programme depending on feedback |
 | Trimmed re-entry is not re-entry guidance | The bank angle is fixed; for re-entry above circular-orbit speed (over 10 km/s) lift up skips out and lift down overloads, requiring manual adjustment, and whether it can succeed has not been verified | Stage 7 (autopilot) |
-| The ground track has no land base map | Sphere and plane-grid tracks exist; limited recognition of geographic detail | Later interface polish |
+| Ground track | Hiding Earth also hides its ground track | Orbit map |
 | Crew g-load is only a scoring item | A 12 g re-entry still counts as a "safe landing" (structural limit 14 g), only the g-load item scores 0 | You decide whether to make it a failure condition |
 | No shock-layer radiative heating | Heat flux of re-entry above 10 km/s is low, and high-speed re-entry results are optimistic | Later high-speed return missions |
 | Thermal-protection parameters are model-calibrated values | Ablator areal density and material limits are not measured data; the ablated mass is not deducted from the vehicle mass | Keep as is and state it honestly |
@@ -465,3 +465,7 @@ and passed 3 times when re-run alone. The cause is that the start and end readin
 The 7 knowledge-base, launch-window and language tests passed.
 
 Not tested: rendering frame rate on a real GPU and React rendering (telemetry is pushed to React only 10 times per second, and the flight picture reads snapshots directly; nothing needing change was found).
+
+## Five-language interface regression
+
+`src/i18n/translations.test.ts` and `src/stores/gameStore.test.ts` cover additional languages, runtime values, mission identifiers and saved preferences. The Spanish, French and Japanese case in `tests/e2e/language.spec.ts` checks menu switching, HTML language tags, reload persistence and mission briefings. Flight plans and key terms have separate reviewed text. Some machine-translated entries fall back to English when numeric values cannot be preserved reliably. Longer knowledge-base text still needs native-speaker review.

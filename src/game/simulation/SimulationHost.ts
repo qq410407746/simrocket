@@ -5,6 +5,7 @@
  * 因此既可以跑在 Web Worker 里（正常路径），也可以跑在主线程（降级路径）
  * 或 Node 测试环境中。
  */
+import { dockEnded } from '../physics/orbital/docking';
 import { FixedStepClock } from './FixedStepClock';
 import { Simulation, isValidVehicleState } from './Simulation';
 import { buildSnapshot } from './snapshot';
@@ -62,7 +63,7 @@ export class SimulationHost {
           this.simulation = new Simulation(command.config);
           this.clock.reset();
           this.seq = 0;
-          this.paused = false;
+          this.paused = !!command.config.windowStart;
           this.timeWarp = 1;
           this.achievedRatio = 1;
           this.faulted = false;
@@ -78,7 +79,7 @@ export class SimulationHost {
           break;
         }
         case 'setPaused':
-          this.paused = command.paused;
+          this.paused = command.paused || !!(sim?.docking && dockEnded(sim.docking.mode));
           break;
         case 'setTimeWarp':
           if (!isTimeWarp(command.warp)) throw new Error(`不支持的时间倍率：${String(command.warp)}`);
@@ -92,6 +93,19 @@ export class SimulationHost {
           break;
         case 'setAttitudeMode':
           sim?.setAttitudeMode(command.mode);
+          break;
+        case 'station': {
+          const ended = sim?.docking && dockEnded(sim.docking.mode);
+          sim?.stationAction(command.action);
+          if ((ended && !sim?.docking) || (command.action === 'launch' && sim?.ascentNormal)) {
+            this.paused = false;
+            this.timeWarp = 1;
+            this.lastTickMs = null;
+          }
+          break;
+        }
+        case 'dock':
+          sim?.commandDock(command.command);
           break;
         case 'stage':
           sim?.stage();
@@ -150,6 +164,11 @@ export class SimulationHost {
           const coast = sim.coastSteps(steps - executed);
           if (coast > 0) executed += coast;
           else { sim.step(); executed++; }
+          if (sim.docking && dockEnded(sim.docking.mode)) {
+            this.paused = true;
+            this.clock.reset();
+            break;
+          }
           const limit = sim.maxTimeWarp;
           if (limit < warp) {
             // 条件变严：本 tick 剩余的步数按新倍率折算后丢弃（不计入"跟不上"的统计）。

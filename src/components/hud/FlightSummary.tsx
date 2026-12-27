@@ -260,7 +260,7 @@ export function FlightSummary() {
               </div>
             ) : (
               <p className="text-[12px] leading-relaxed text-ink-dim" data-testid="mission-continue-note">
-                {t('飞行仍在继续：可以关掉这个面板接着飞（轨道机动、返回地球），成绩已经记录。', 'The flight is still in progress. Close this panel to keep flying, manoeuvre in orbit or return to Earth. Your result has been recorded.')}
+                {telemetry.docking ? t('模拟已停在任务结束时刻，可切换视角检查两端接口。', 'Simulation stopped at the final position. Switch views to inspect the ports.') : t('飞行仍在继续：可以关掉这个面板接着飞（轨道机动、返回地球），成绩已经记录。', 'The flight is still in progress. Close this panel to keep flying, manoeuvre in orbit or return to Earth. Your result has been recorded.')}
               </p>
             )}
           </div>
@@ -296,7 +296,7 @@ export function FlightSummary() {
               data-testid="summary-continue"
               className="flex-1 rounded-md border border-data bg-data/15 px-3 py-2 text-[13px] font-semibold tracking-widest text-data transition-colors hover:bg-data/25"
             >
-              {t('继续飞行', 'Continue flying')}
+              {telemetry.docking ? t('查看现场', 'Inspect scene') : t('继续飞行', 'Continue flying')}
             </button>
           )}
           <button

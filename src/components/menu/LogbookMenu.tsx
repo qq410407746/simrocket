@@ -42,7 +42,10 @@ export function LogbookMenu() {
             const mission = definition ? localizeMission(definition, language) : null;
             const vehicle = findVehicle(entry.vehicleId);
             const site = findLaunchSite(entry.siteId);
-            const result = logResult(entry, language);
+            const result = mission?.id === 'iss-docking' && entry.missionStatus !== 'active'
+              ? entry.missionStatus === 'success' ? { text: t('已对接', 'Docked'), tone: 'text-ok' }
+                : { text: t('未捕获', 'Not captured'), tone: 'text-danger' }
+              : logResult(entry, language);
             const orbit = logOrbit(entry.orbit);
             return (
               <li key={entry.id} className="rounded-md border border-line bg-panel/40 px-2.5 py-1.5" data-testid="logbook-entry" data-result={entry.result}>

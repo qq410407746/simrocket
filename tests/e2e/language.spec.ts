@@ -32,24 +32,20 @@ test('language selector translates menus and persists across a reload', async ({
 
   await page.getByTestId('tab-logbook').click();
   await expectEnglishPage(page);
-  await page.getByTestId('tab-design').click();
-  await expect(page.getByTestId('design-workshop')).toContainText('Rocket design workshop');
-  await expect(page.getByTestId('design-performance')).toContainText('Liftoff mass');
-  await expectEnglishPage(page);
   await page.getByTestId('language-zh').click();
-  await expect(page.getByTestId('design-workshop')).toContainText('火箭设计室');
+  await expect(page.getByTestId('tab-design')).toHaveCount(0);
   await expect(page.locator('html')).toHaveAttribute('lang', 'zh-CN');
   await expect(page.getByTestId('tab-missions')).toHaveText('任务');
   await expect(page.getByTestId('language-zh')).toHaveAttribute('aria-pressed', 'true');
   expect(problems).toEqual([]);
 });
 
-test('all eight mission briefings and in-flight guidance are available in English', async ({ page }) => {
+test('all ten mission briefings and in-flight guidance are available in English', async ({ page }) => {
   await page.goto('/');
   await page.getByTestId('language-en').click();
   await page.getByTestId('unlock-all').check();
   const missions = page.locator('[data-testid="mission-list"] button');
-  await expect(missions).toHaveCount(8);
+  await expect(missions).toHaveCount(10);
   for (const mission of await missions.all()) {
     await mission.click();
     await expect(page.getByTestId('briefing-plan')).not.toBeEmpty();
@@ -114,4 +110,20 @@ test('orbital map remains functional in English and Chinese can be restored', as
   await page.getByTestId('enter-flight').click();
   await expect(page.getByTestId('telemetry-panel')).toContainText('飞行遥测');
   await expect(page.locator('html')).toHaveAttribute('lang', 'zh-CN');
+});
+
+test('Spanish, French and Japanese selections persist and localize missions', async ({ page }) => {
+  await page.goto('/');
+  for (const [language, missionTab] of [
+    ['es', 'Misiones'], ['fr', 'Missions'], ['ja', 'ミッション'],
+  ] as const) {
+    await page.getByTestId(`language-${language}`).click();
+    await expect(page.locator('html')).toHaveAttribute('lang', language);
+    await expect(page.getByTestId(`language-${language}`)).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByTestId('tab-missions')).toHaveText(missionTab);
+    await page.reload();
+    await expect(page.locator('html')).toHaveAttribute('lang', language);
+    await page.getByTestId('mission-karman-line').click();
+    await expect(page.getByTestId('briefing-plan')).not.toBeEmpty();
+  }
 });

@@ -2,7 +2,7 @@
 
 [简体中文](../../ROADMAP.md)
 
-> Stage 7 in progress (2026-11-20): group 1 (rocket design and saves) has been accepted; the game catalogue has been replaced with three real rockets (Mercury-Redstone, Soyuz-2.1a, Atlas V 401) and parallel boosters were added. See the [group 1 report](./stage-7-group-1-report.md), the [implementation plan](./stage-7-plan.md) and section 27 of PHYSICS.md.
+> 2026-12-14: Flight panels can be moved and locked. Custom manoeuvres preview live. The rocket designer has been removed. Earlier reports are historical.
 
 Status marks: ✅ implemented and tested　🟡 partially implemented　⬜ not implemented
 
@@ -18,7 +18,7 @@ Status marks: ✅ implemented and tested　🟡 partially implemented　⬜ not 
 | 4 | Atmosphere and thermal protection: heat flux, temperature, ablation, structural failure, re-entry | ✅ Done |
 | 5 | Mission system: suborbital / low Earth orbit / polar orbit / return, scoring, tutorials | ✅ Done |
 | 6 | Advanced orbital missions: GTO / GSO / GEO, manoeuvre planning | ✅ Implemented and accepted |
-| 7 | Game polish: rocket design, autopilot, saves, settings, performance | 🟡 Rocket design and saves first |
+| 7 | Game polish: autopilot, saves, settings, performance | 🟡 Orbital planning and saves |
 
 ## Stage 1: Project initialisation and basic scene ✅
 
@@ -89,7 +89,7 @@ Acceptance criteria:
 | Basic time warp | ✅ | 1×–1000× (already present in stages 1 and 2); auto-pointing does not limit the rate. At 1000× a low-Earth-orbit revolution takes about 5 s |
 | Start from low Earth orbit | ✅ | A starting point selectable in the main menu (200 km circular orbit), for practising orbital manoeuvres; not in the original plan, added as a beginner's aid |
 | High-warp coasting in orbit via analytic propagation | ✅ | Up to 100000× in safe vacuum intervals; conservative rate reduction at atmosphere, thrust, control, separated-body and node boundaries |
-| Ground track | ✅ | Earth surface and latitude–longitude grid plane map; next revolution, including rotation |
+| Ground track | ✅ | Next revolution on the globe, including rotation |
 | J2 and other orbital perturbations | ⬜ | Stage 7 (expert difficulty). At present the orbital plane is fixed in inertial space |
 
 ## Stage 4: Atmosphere and thermal protection ✅
@@ -157,13 +157,13 @@ all seven missions are flown to a conclusion in unit tests by a test pilot that 
 | Tutorial hints | 🟡 | Mission briefing, flight steps, operation hints that change with the mission (launch direction, inclination correction, de-orbit, when to cut off), failure explanations. **No** automatic launch guidance from the "tutorial mode" of design document 5.3, and no step-locked tutorial levels |
 | Flight record | 🟡 | Altitude / speed / g-load / heat-flux curves on the result panel; flight log (most recent 50, LocalStorage). Stage 7 added IndexedDB telemetry persistence and time-axis review; no 3D replay yet |
 | Mission progress save, unlocks | ✅ | LocalStorage; validated item by item when read back. "Unlock all missions" switch |
-| Mission selection screen, mission result screen | ✅ | Six tabs in the main menu: Missions / Free flight / Rocket design / Flight log / Launch windows / Knowledge base |
+| Mission selection screen, mission result screen | ✅ | Five tabs in the main menu: Missions / Free flight / Flight log / Launch windows / Knowledge base |
 | Interplanetary launch-window calculator | ✅ | Windows, Δv, arrival time, porkchop plots and trajectory diagrams for direct flights and gravity-assist routes (JPL approximate ephemeris + Lambert + powered flyby); compared point by point with JPL Horizons. No deep-space manoeuvres or resonant orbits; interplanetary flight itself is not in the simulation yet |
 | Knowledge base | ✅ | Seven articles — basic physics, rocket equation, orbital elements, cosmic velocities, Earth, Moon, Mars — with calculators; numbers are computed live from game constants. The Moon and Mars are not in the simulation yet |
 | Choosing the rocket and launch parameters in mission mode | ⬜ | The rocket, launch site and starting point of each mission are fixed; free choice exists only in "Free flight" |
 | The remaining missions listed in design document 5.3 | ⬜ | Reusable-rocket landing (longer term); synchronous orbit and satellite deployment are in stage 6 |
 | Three physics difficulty levels | ⬜ | Stage 7 |
-| Unlocking "technology" | ⬜ | Only unlocks between missions; no rocket parts or tech tree (stage-7 rocket design system) |
+| Unlocking "technology" | ⬜ | Only unlocks between missions; no rocket parts or tech tree |
 
 ## Stage 6: Advanced orbital missions ✅
 
@@ -171,7 +171,7 @@ all seven missions are flown to a conclusion in unit tests by a test pilot that 
 - ✅ Analytic coasting: 100000× in safe vacuum intervals, 0.02 s time grid, batches of at most 60 s; critical boundaries fall back to RK4.
 - ✅ Single manoeuvre node: double-click the orbit to pick a point, create a node by delay, edit three components, post-burn orbit preview, navball marker and manoeuvre pointing.
 - ✅ Planning drafts for GTO injection, equatorial-node circularisation, apoapsis circularisation and synchronous-altitude correction. None executes automatically.
-- ✅ Ground track (sphere and latitude–longitude grid); target reference orbit. No land base map and no encounter prediction.
+- ✅ Ground track on the globe and target reference orbit.
 - ✅ Synchronous communications satellite mission (now the Atlas V 401 launched from Cape Canaveral), confirming in order the parking orbit, GTO, GEO, deployment and the GEO after deployment.
 - ✅ Full physics pilot and the full browser flow pass; 785 unit tests and 32 browser tests all have passing records, round-by-round results in TESTING.
 - ⬜ Optional shock-layer radiative heating is not implemented; no high-speed return mission was added this time.
@@ -180,7 +180,7 @@ all seven missions are flown to a conclusion in unit tests by a test pilot that 
 
 - ✅ Real rocket catalogue: Mercury-Redstone, Soyuz-2.1a + Soyuz MS, Atlas V 401; engine thrust, specific impulse, throttle range and stage masses come from public sources, with estimates marked separately (PHYSICS.md section 27)
 - ✅ Parallel boosters: they work together with the core stage, run out independently and separate individually into several separated bodies; Δv is computed in segments; the 3D model arranges them around the core stage
-- 🟡 Rocket design: recombination of existing complete modules, performance preview, save/import/export and free test flights are in place; the original interstage can connect different diameters; more independent engines, payloads and adapter structures remain to be implemented
+- ✅ Movable panels, layout locking and live manoeuvre previews.
 - ⬜ Autopilot: automatic ascent, automatic execution of manoeuvres, re-entry guidance (the test `AscentPilot` / `HandFlownPilot` / `ReturnPilot` can serve as a starting point)
 - ⬜ Roll programme (automatically aligning the pitch plane with the launch azimuth after lift-off, so that keys need not be pressed "diagonally" for oblique launches)
 - ⬜ Three physics difficulty levels; torque-driven attitude dynamics; J2 perturbation

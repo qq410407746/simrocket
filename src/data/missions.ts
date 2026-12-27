@@ -409,6 +409,54 @@ const GEO_DEPLOYMENT: MissionDefinition = {
   requires: ['first-orbit'],
 };
 
+const GTO_INJECTION: MissionDefinition = {
+  id: 'gto-injection', title: '地球同步转移轨道注入', category: 'advanced',
+  summary: '从地面发射，建立低轨停泊轨道，再点火把远地点抬到地球同步高度。',
+  briefing: [
+    '驾驶宇宙神 V 401 从卡纳维拉尔角向东发射。先进入低轨，等停泊轨道确认后再启动半人马座上面级。',
+    '在近地点附近顺行加速，主要抬高轨道另一端。把远地点送到同步高度，近地点仍留在地球附近，这就是地球同步转移轨道（GTO）。',
+    '目标远地点约 35,793 km（容差 ±1,000 km），近地点 100–1,000 km。关机保持 10 秒即可完成，无需圆化或部署卫星。',
+  ],
+  vehicleId: GEO_DEPLOYMENT.vehicleId, siteId: GEO_DEPLOYMENT.siteId, start: 'pad',
+  objectives: GEO_DEPLOYMENT.objectives.slice(0, 2),
+  scoring: [
+    { id: 'objectives', label: '完成转移', weight: 70, rule: { kind: 'objectives' }, note: '依次确认停泊轨道和转移轨道。' },
+    { id: 'accuracy', label: '远地点精度', weight: 20, rule: { kind: 'metric', metric: 'gto-error', full: 100 * KM, zero: 1000 * KM }, note: '远地点与同步高度相差不超过 100 km 满分。' },
+    { id: 'load', label: '最大过载', weight: 10, rule: { kind: 'metric', metric: 'max-g', full: 5, zero: 9 }, note: '全程最大过载不超过 5 g 满分。' },
+  ],
+  flightPlan: [
+    ...GEO_DEPLOYMENT.flightPlan.slice(0, 3),
+    '保持关机 10 秒，等待 GTO 确认。观察椭圆轨道两端的高度差。',
+  ],
+  ascent: GEO_DEPLOYMENT.ascent,
+  requires: ['first-orbit'],
+};
+
+const ISS_DOCKING: MissionDefinition = {
+  id: 'iss-docking', title: '国际空间站交会对接', category: 'advanced',
+  vehicleId: 'soyuz-ms-25', siteId: 'baikonur', start: 'orbit', requires: ['first-orbit'],
+  summary: '驾驶联盟号 MS-25 从站后约 200 m 接近，在 12 m 处伴飞，低速对接。',
+  briefing: [
+    '从在轨末段开始。国际空间站采用 400 km、51.6° 教学圆轨道，接口朝向沿轨后方。相位和捕获限制为游戏设定。',
+    '相同的轨道高度不保证相对静止。平移辅助用服务舱燃料消除漂移，主发动机与分级锁定。你负责保持指向和选择闭合速度。',
+    '接触时闭合速度须大于零且不超过 0.15 m/s，横移不超过 0.05 m/s，偏差不超过 20 cm，轴线夹角不超过 3°，相对角速率不超过 0.5°/s。',
+  ],
+  objectives: [
+    { id: 'hold', title: '稳定伴飞 5 秒', spec: { kind: 'station-hold' } },
+    { id: 'dock', title: '低速对接', spec: { kind: 'dock' } },
+  ],
+  scoring: [
+    { id: 'objectives', label: '完成对接', weight: 70, rule: { kind: 'objectives' }, note: '完成稳定伴飞并安全捕获。' },
+    { id: 'speed', label: '接触速度', weight: 15, rule: { kind: 'metric', metric: 'dock-speed', full: 0.105, zero: 0.15 }, note: '闭合速度不超过 0.105 m/s 得满分。' },
+    { id: 'offset', label: '接口偏差', weight: 15, rule: { kind: 'metric', metric: 'dock-offset', full: 0.05, zero: 0.20 }, note: '接触时横向偏差不超过 5 cm 得满分。' },
+  ],
+  flightPlan: [
+    '点「对准接口」保持顺行，再点「接近至 12 m」。可用 10× 加快接近。',
+    '观察误差和速度，稳定 5 秒后获准对接。末段选「慢速对接」。',
+    '快速接近时提前切回慢速。偏离时制动或撤回 12 m，重新对准后再试。',
+  ],
+};
+
 export const MISSION_CATALOG: readonly MissionDefinition[] = [
   KARMAN_LINE,
   SUBORBITAL_HOP,
@@ -417,7 +465,9 @@ export const MISSION_CATALOG: readonly MissionDefinition[] = [
   ORBITAL_FLIGHT,
   INCLINED_ORBIT,
   POLAR_ORBIT,
+  GTO_INJECTION,
   GEO_DEPLOYMENT,
+  ISS_DOCKING,
 ];
 
 export const findMission = (id: string | null | undefined): MissionDefinition | undefined =>

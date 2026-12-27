@@ -1,10 +1,11 @@
+import { HTML_LANGUAGE } from '@/i18n/locale';
 import { Component, type ReactNode, useEffect, useMemo } from 'react';
 import { FlightHud } from '@/components/hud/FlightHud';
 import { MainMenu } from '@/components/menu/MainMenu';
 import { LoadingOverlay, SimErrorBanner, WebGLUnsupported } from '@/components/ui/Overlays';
 import { getLaunchSiteOrDefault } from '@/data/launchSites';
 import { findMission } from '@/data/missions';
-import { useVehicleDefinition } from '@/stores/designStore';
+import { getVehicleOrDefault } from '@/data/vehicles';
 import { useI18n } from '@/i18n';
 import { SceneRoot } from '@/rendering/SceneRoot';
 import { useGameStore } from '@/stores/gameStore';
@@ -44,16 +45,18 @@ export function App() {
   const { language, t } = useI18n();
   const screen = useGameStore((s) => s.screen);
   const vehicleId = useGameStore((s) => s.vehicleId);
-  const vehicle = useVehicleDefinition(vehicleId);
+  const vehicle = getVehicleOrDefault(vehicleId);
   const siteId = useGameStore((s) => s.siteId);
+  const stationStart = useGameStore(s => s.stationStart);
   const training = useGameStore((s) => s.rendezvousTraining);
   const startMode = useGameStore((s) => s.startMode);
   const missionId = useGameStore((s) => s.missionId);
+  const epoch = useGameStore(s => s.customEpoch);
   const launchSerial = useGameStore((s) => s.launchSerial);
   const webgl = useMemo(detectWebGL2, []);
 
   useEffect(() => {
-    document.documentElement.lang = language === 'zh' ? 'zh-CN' : 'en';
+    document.documentElement.lang = HTML_LANGUAGE[language];
     document.title = t('Orbital Frontier · 轨道边疆', 'Orbital Frontier');
     document.querySelector('meta[name="description"]')?.setAttribute(
       'content',
@@ -64,12 +67,12 @@ export function App() {
   // 玩家选择的火箭、发射场或出发点变化、或开始一个任务时，以新配置重新开始模拟。
   // launchSerial 只用来触发重新开始：同一个任务再飞一次时其余依赖都没有变。
   useEffect(() => {
-    simRuntime.start(createSimulationConfig(vehicle, getLaunchSiteOrDefault(siteId), startMode, training), {
+    simRuntime.start(createSimulationConfig(vehicle, getLaunchSiteOrDefault(siteId), startMode, training, epoch, missionId, stationStart), {
       siteId,
       start: startMode,
       mission: findMission(missionId) ?? null,
     });
-  }, [vehicle, siteId, startMode, training, missionId, launchSerial]);
+  }, [vehicle, siteId, startMode, training, stationStart, missionId, launchSerial, epoch]);
 
   useEffect(() => () => simRuntime.stop(), []);
 

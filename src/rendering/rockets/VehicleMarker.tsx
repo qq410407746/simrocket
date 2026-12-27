@@ -58,7 +58,7 @@ export function VehicleMarker() {
     const pixels = frameState.vehicleHeight / Math.max(dist * cssPixelAngle, 1e-9);
     const opacity = 1 - Math.min(1, Math.max(0, (pixels - 10) / 30));
 
-    const occluded = isOccludedByEarth(cam, frameState.vehicleFocus);
+    const occluded = !frameState.earthHidden && isOccludedByEarth(cam, frameState.vehicleFocus);
 
     s.visible = opacity > 0.01 && !occluded;
     if (!s.visible) return;

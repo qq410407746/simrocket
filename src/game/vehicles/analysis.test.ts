@@ -13,6 +13,15 @@ const fullInput = (v: VehicleDefinition) => ({
 });
 
 describe('飞行器目录自洽性', () => {
+  it('联盟号 MS-25 只调整飞船总质量，原通用构型保持不变', () => {
+    const crew = getVehicleOrDefault('soyuz-ms-25');
+    const original = getVehicleOrDefault('soyuz-2-1a');
+    const service = crew.stages.at(-1)!;
+    expect(service.dryMass + service.propellantMass + crew.payload.dryMass).toBe(7152);
+    expect(liftoffMass(original) - liftoffMass(crew)).toBe(48);
+    expect(crew.payload.kind).toBe('capsule');
+  });
+
   it.each(VEHICLE_CATALOG.map((v) => [v.id, v] as const))('%s：参数物理上合理', (_id, vehicle) => {
     const perf = analyzeVehicle(vehicle);
     // 能离开发射台，且不至于离谱

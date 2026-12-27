@@ -1,5 +1,5 @@
 /**
- * 飞行器目录：三种真实火箭。
+ * 飞行器目录：三型运载火箭、四种构型。
  *
  * 数据来源（2026-11-20 查阅的英文维基百科条目，及其引用的用户手册）：
  *  - 水星-红石：Mercury-Redstone Launch Vehicle、PGM-11 Redstone、Mercury-Redstone 3（自由 7 号）、Project Mercury；
@@ -398,7 +398,24 @@ const ATLAS_V_401: VehicleDefinition = {
   structure: LAUNCHER_STRUCTURE,
 };
 
-export const VEHICLE_CATALOG: readonly VehicleDefinition[] = [MERCURY_REDSTONE, SOYUZ_2_1A, ATLAS_V_401];
+// MS-25 发射时飞船约 7152 kg（资料见 PHYSICS.md）。未核实各舱逐项质量，
+// 游戏保留通用返回舱与推进剂，质量差统一计入服务舱与轨道舱的合并干质量。
+const SOYUZ_MS_25: VehicleDefinition = {
+  ...SOYUZ_2_1A,
+  id: 'soyuz-ms-25',
+  name: 'Soyuz MS-25',
+  nameZh: '联盟号 MS-25',
+  role: '三人载人飞船',
+  description: '联盟-2.1a 搭载联盟号 MS-25。建议从拜科努尔发射。第三级分离后可看到两侧太阳翼，返回时只有中间的返回舱着陆。',
+  stages: SOYUZ_2_1A.stages.map(stage => stage.id === 'soyuz-ms-service' ? {
+    ...stage,
+    id: 'ms-25-service',
+    dryMass: 7152 - SOYUZ_2_1A.payload.dryMass - stage.propellantMass,
+  } : stage),
+  payload: { ...SOYUZ_2_1A.payload, id: 'ms-25-descent', name: '联盟号 MS-25 返回舱' },
+};
+
+export const VEHICLE_CATALOG: readonly VehicleDefinition[] = [MERCURY_REDSTONE, SOYUZ_2_1A, SOYUZ_MS_25, ATLAS_V_401];
 
 export const DEFAULT_VEHICLE_ID = SOYUZ_2_1A.id;
 

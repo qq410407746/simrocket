@@ -22,7 +22,7 @@ import { failureTitle } from './thermalLabels';
 const km = (meters: number, digits = 0): string => formatNumber(meters / 1000, digits);
 const deg = (radians: number, digits = 1): string => formatNumber(radians * RAD2DEG, digits);
 
-export const CATEGORY_LABEL: Record<MissionCategory, string> = { suborbital: '亚轨道', orbital: '近地轨道', return: '返回', advanced: 'Advanced orbit' };
+export const CATEGORY_LABEL: Record<MissionCategory, string> = { suborbital: '亚轨道', orbital: '近地轨道', return: '返回', advanced: '高级轨道' };
 
 export const categoryLabel = (category: MissionCategory, language: Language = 'zh'): string =>
   createTranslator(language)(CATEGORY_LABEL[category], { suborbital: 'Suborbital', orbital: 'Low Earth orbit', return: 'Return', advanced: 'Advanced orbit' }[category]);
@@ -58,6 +58,8 @@ export const objectiveProgress = (
   const tr = createTranslator(language);
   if (status !== 'pending') return '';
   switch (spec.kind) {
+    case 'station-hold': return t?.docking ? t.docking.held.toFixed(1) + ' / 5 s' : '';
+    case 'dock': return t?.docking ? Math.max(0, t.docking.gap).toFixed(2) + ' m' : '';
     case 'reach-altitude': {
       const reached = Math.max(stats?.maxAltitude ?? 0, t?.altitude ?? 0);
       return tr(`最大高度 ${km(reached)} / ${km(spec.altitude)} km`, `Max altitude ${km(reached)} / ${km(spec.altitude)} km`);
@@ -100,6 +102,8 @@ export const objectiveProgress = (
 };
 
 const FAILURE_TEXT: Record<MissionFailure, string> = {
+  'unsafe-contact': '接触时超出捕获限制，请检查速度与姿态',
+  'empty-tank': '平移推进剂耗尽',
   destroyed: '飞行器损毁',
   'flight-ended': '飞行结束时还有主要目标没有完成',
   'out-of-propellant': '停在了不符合要求的轨道上，推进剂已经耗尽',
@@ -108,6 +112,8 @@ const FAILURE_TEXT: Record<MissionFailure, string> = {
 export const missionFailureText = (failure: MissionFailure | null, language: Language = 'zh'): string => {
   if (!failure) return '';
   const english: Record<MissionFailure, string> = {
+    'unsafe-contact': 'Unsafe contact. Check speed and alignment.',
+    'empty-tank': 'Translation propellant depleted',
     destroyed: 'Vehicle destroyed',
     'flight-ended': 'The flight ended before all primary objectives were completed',
     'out-of-propellant': 'Propellant exhausted in an orbit that does not meet the requirements',
@@ -120,8 +126,11 @@ export const metricText = (metric: MetricId | null, value: number | null): strin
   if (metric === null) return '';
   if (value === null || !Number.isFinite(value)) return '—';
   switch (metric) {
+    case 'dock-speed': return value.toFixed(3) + ' m/s';
+    case 'dock-offset': return (value * 100).toFixed(1) + ' cm';
     case 'max-g':
       return `${formatNumber(value, 1)} g`;
+    case 'gto-error':
     case 'orbit-spread':
     case 'max-altitude':
     case 'downrange':

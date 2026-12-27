@@ -6,7 +6,7 @@
  * 此后的运动与从发射台飞上来完全一样，由同一个模拟器计算。
  */
 import { EARTH, STANDARD_GRAVITY } from '../physics/constants';
-import { greenwichMeanSiderealTime, julianDateForLocalSolarTime } from '../physics/ephemeris/time';
+import { greenwichMeanSiderealTime, julianDateForLocalSolarTime, julianDateFromUnixMs } from '../physics/ephemeris/time';
 import { type Geodetic, ecefToEci, enuBasisAt, geodeticToEcef } from '../physics/frames/frames';
 import { fromBasis } from '../physics/math/quat';
 import { negate, scale } from '../physics/math/vec3';
@@ -67,18 +67,26 @@ export const orbitStartState = (vehicle: VehicleDefinition, site: Geodetic, epoc
 export const DEFAULT_LAUNCH_DATE = { year: 2026, month: 4, day: 12 } as const;
 export const DEFAULT_LOCAL_SOLAR_HOURS = 9.5;
 
-/**
- * 一次飞行的模拟配置：飞行器、发射场，以及从发射台还是从近地轨道出发。
- * 历元取默认发射日期、发射场当地上午 9:30（地方平太阳时）。火箭无法入轨时"从轨道出发"退回到发射台。
- */
-export const createFlightConfig = (vehicle: VehicleDefinition, site: Geodetic, start: 'pad' | 'orbit' = 'pad'): SimulationConfig => {
-  const epochJulianDate = julianDateForLocalSolarTime(
+export const defaultEpoch = (site: Geodetic): number => {
+  return julianDateForLocalSolarTime(
     DEFAULT_LAUNCH_DATE.year,
     DEFAULT_LAUNCH_DATE.month,
     DEFAULT_LAUNCH_DATE.day,
     DEFAULT_LOCAL_SOLAR_HOURS,
     site.longitude,
   );
+};
+
+// 采用太阳星历标明的精度范围。存档和用户输入共用同一校验。
+export const MIN_EPOCH = julianDateFromUnixMs(Date.UTC(1950, 0, 1));
+export const END_EPOCH = julianDateFromUnixMs(Date.UTC(2051, 0, 1));
+export const validEpoch = (value: unknown): value is number =>
+  typeof value === 'number' && value >= MIN_EPOCH && value < END_EPOCH;
+
+export const createFlightConfig = (
+  vehicle: VehicleDefinition, site: Geodetic, start: 'pad' | 'orbit' = 'pad', epoch?: number | null,
+): SimulationConfig => {
+  const epochJulianDate = validEpoch(epoch) ? epoch : defaultEpoch(site);
   return {
     vehicle,
     site,

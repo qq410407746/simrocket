@@ -1,9 +1,11 @@
+import { useSimStore } from '@/stores/simStore';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useRef } from 'react';
 import { Matrix4, type PerspectiveCamera, Vector3 } from 'three';
 import { EARTH } from '@/game/physics/constants';
 import { enuBasisAt } from '@/game/physics/frames/frames';
-import { type Vec3, ZERO, add, distance, dot, length, normalize, sub } from '@/game/physics/math/vec3';
+import { type Vec3, ZERO, add, addScaled, distance, dot, length, normalize, sub } from '@/game/physics/math/vec3';
+import { stationAxes } from '@/game/physics/orbital/docking';
 import { elementsFromState } from '@/game/physics/orbital/elements';
 import { useGameStore } from '@/stores/gameStore';
 import { type MapAction, useMapViewStore } from '@/stores/mapViewStore';
@@ -166,9 +168,15 @@ export function CameraRig() {
     // 换了飞行器或发射场：重置机位参数，并直接切到新位置（不做过渡）。
     // （同一配置下重新开始模拟不算，以免打断正在进行的镜头过渡。）
     const config = simRuntime.config;
+    const stationView = config?.target?.id === 'training-station' || !!useGameStore.getState().stationStart;
     if (paramsConfig.current !== config) {
       paramsConfig.current = config;
       params.current = initialParams(frameState.vehicleHeight, frameState.sitePosition, focus, size.height);
+      if (config?.vehicle.id === 'soyuz-ms-25' && config.initialState) {
+        // 直接从轨道开始时，斜看飞船，避免视线沿太阳翼方向。
+        params.current.chase.elevation = 34 * DEG;
+        params.current.chase.azimuth = 123 * DEG;
+      }
       transition.current = null;
       lastPose.current = null;
     }
@@ -187,7 +195,7 @@ export function CameraRig() {
       tanHalfFovX: tanHalfFovY * aspect,
     });
 
-    const plan = simRuntime.snapshots.latest?.maneuver;
+    const plan = useSimStore.getState().preview ?? simRuntime.snapshots.latest?.maneuver;
     const node = plan?.node;
     const maneuverKey = node ? `${node.time}|${node.prograde}|${node.radial}|${node.normal}` : '';
     const entering = wanted === 'map' && (wanted !== mode.current || !lastPose.current);
@@ -200,11 +208,12 @@ export function CameraRig() {
         const { vehiclePosition: position, vehicleVelocity: velocity } = frameState;
         const current = elementsFromState(position, velocity).apoapsisRadius;
         const preview = plan ? elementsFromState(plan.after.position, plan.after.velocity).apoapsisRadius : 0;
-        if (entering || refitManeuver) actions.unshift(entering && config?.target ? 'plane' : 'fit');
+        if (entering || refitManeuver) actions.unshift(entering && stationView && config?.initialState ? 'plane' : 'fit');
         for (const action of actions) {
           if (action === 'node' && !plan) continue;
-          allParams.map = mapViewFor(action, allParams.map, position, velocity, Math.max(current, preview), plan?.position);
-          const preset = action === 'fit' || action === 'plane' || action === 'side' || action === 'north' || action === 'node' || action === 'craft';
+          const focusPoint = action === 'station' ? frameState.snapshot?.target?.position ?? position : position;
+          allParams.map = mapViewFor(action, allParams.map, focusPoint, velocity, Math.max(current, preview), plan?.position);
+          const preset = action === 'fit' || action === 'plane' || action === 'side' || action === 'north' || action === 'node' || action === 'craft' || action === 'station';
           useMapViewStore.setState({ selected: preset ? action : 'manual', action: null });
         }
         actions.length = 0;
@@ -212,7 +221,9 @@ export function CameraRig() {
       }
       const from = lastPose.current;
       const to = computeCameraPose(baseMode(wanted), allParams[wanted], ctxFor(wanted));
-      if (from) {
+      if (refitManeuver && useSimStore.getState().preview) {
+        transition.current = null;
+      } else if (from) {
         // 过渡时长随缩放跨度增加：近景之间约 1.2 s，地面 ↔ 轨道约 3.5 s。
         const dFrom = Math.max(distance(from.position, focus), 1);
         const dTo = Math.max(distance(to.position, focus), 1);
@@ -233,7 +244,20 @@ export function CameraRig() {
 
     if (mode.current === 'menu' && !dragging.current) allParams.menu.azimuth += MENU_SPIN_RATE * Math.min(delta, 0.1);
 
+    if (wanted === 'map' && useMapViewStore.getState().selected === 'station' && frameState.snapshot?.target) {
+      Object.assign(allParams.map, inertialAnglesFromDirection(frameState.snapshot.target.position));
+    }
     let pose = computeCameraPose(baseMode(mode.current), allParams[mode.current], ctxFor(mode.current));
+    const dock = frameState.snapshot?.docking;
+    const station = frameState.snapshot?.target;
+    if (dock && station && wanted === 'chase') {
+      // 远处从船后看目标，最后数米转为侧视，露出两端接口。
+      const { up, normal, forward } = stationAxes(station);
+      const close = 1 / (1 + Math.max(0, dock.gap) / 18);
+      const target = addScaled(focus, forward, 4 + Math.min(16, dock.gap * 0.45));
+      const offset = addScaled(addScaled(addScaled(ZERO, forward, -24 + close * 20), normal, 3 + close * 12), up, 5);
+      pose = { position: add(focus, offset), target, up };
+    }
     const tr = transition.current;
     if (tr) {
       const s = easeInOut((now - tr.startMs) / tr.durationMs);
@@ -277,9 +301,9 @@ export function CameraRig() {
     }
     // 主点偏移：近景视角上移，轨道/菜单视角居中；切换时平滑过渡。
     // 透视投影矩阵的 [1][2] 元素为 (top + bottom)/(top − bottom)，设为 −s 即把正前方投影到 NDC y = s。
-    const mapOffset = config?.target ? TRAINING_OFFSET_Y : MAP_PRINCIPAL_OFFSET_Y;
+    const mapOffset = stationView ? TRAINING_OFFSET_Y : MAP_PRINCIPAL_OFFSET_Y;
     const wantedOffset =
-      mode.current === 'menu' || mode.current === 'orbit' ? 0 : mode.current === 'map' ? mapOffset : FLIGHT_PRINCIPAL_OFFSET_Y;
+      dock || mode.current === 'menu' || mode.current === 'orbit' ? 0 : mode.current === 'map' ? mapOffset : FLIGHT_PRINCIPAL_OFFSET_Y;
     principalOffset.current += (wantedOffset - principalOffset.current) * Math.min(1, delta * 3);
     if (Math.abs(wantedOffset - principalOffset.current) < 1e-4) principalOffset.current = wantedOffset;
     if (camera.projectionMatrix.elements[9] !== -principalOffset.current) {
@@ -297,6 +321,7 @@ export function CameraRig() {
     frameState.cameraNear = near;
     frameState.cameraFar = far;
     // 轨道地图渐显：进入地图模式且相机已经拉到高空后才开始（近地面时行星深度会与地面补丁冲突）
+    frameState.earthHidden = wanted === 'map' && useMapViewStore.getState().earthHidden;
     const mapTarget = mode.current === 'map' && cameraAltitude > 150_000 ? 1 : 0;
     const mapStep = Math.min(1, delta * 2.5);
     frameState.mapVisibility += Math.sign(mapTarget - frameState.mapVisibility) * Math.min(mapStep, Math.abs(mapTarget - frameState.mapVisibility));

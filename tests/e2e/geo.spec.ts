@@ -23,7 +23,7 @@ type GeoWindow = Window & { __orbitalFrontier: GeoDebugApi };
 
 test.use({ deviceScaleFactor: 2 });
 
-test('暂停时规划三分量节点、预览与地面轨迹不改变物理状态', async ({ page }, info) => {
+test('暂停时规划三分量节点和切换地球显示不改变物理状态', async ({ page }, info) => {
   await page.goto('/');
   await page.getByTestId('quality-low').click();
   await page.getByTestId('tab-sandbox').click();
@@ -45,7 +45,13 @@ test('暂停时规划三分量节点、预览与地面轨迹不改变物理状�
   await page.getByLabel('法向增量', { exact: true }).fill('30');
   await page.getByRole('button', { name: '更新所选节点' }).click();
   await expect(page.getByTestId('maneuver-status')).toContainText('法向 30.0');
-  await expect(page.getByTestId('ground-track').locator('polyline').first()).toBeAttached();
+  await expect(page.getByTestId('ground-track')).toHaveCount(0);
+  const earth = page.getByTestId('map-toggle-earth');
+  await expect(earth).toHaveText('隐藏地球');
+  await earth.click();
+  await expect(earth).toHaveText('显示地球');
+  await expect(page.getByTestId('maneuver-status')).toContainText('顺行 100.0');
+  await earth.click();
   const after = await page.evaluate(() => JSON.stringify((window as unknown as {
     __orbitalFrontier: { snapshot(): { vehicle: unknown } };
   }).__orbitalFrontier.snapshot().vehicle));
@@ -58,8 +64,7 @@ test('暂停时规划三分量节点、预览与地面轨迹不改变物理状�
   await page.getByTestId('plan-gto').click();
   await page.getByTestId('map-overlay').evaluate((element) => { element.scrollTop = 0; });
   await page.screenshot({ path: info.outputPath('阶段六机动规划.png') });
-  await page.getByTestId('ground-track').scrollIntoViewIfNeeded();
-  await page.screenshot({ path: info.outputPath('阶段六地面轨迹.png') });
+  await expect(earth).toHaveText('隐藏地球');
 });
 
 /** 只读仪表，通过现有按钮和键盘飞行；不写快照、不调用物理内部方法。 */
@@ -284,4 +289,36 @@ test('辅助视野只改变相机，手动视角跨节点修改保留，全览�
   await click('camera-chase');
   await expect(page.getByTestId('map-views')).toHaveCount(0);
   await expect(page.getByTestId('navball')).toBeVisible();
+});
+
+test('隐藏地球后可双击背面轨道，退出地图恢复地球', async ({ page }, info) => {
+  await page.goto('/');
+  const click = (id: string) => page.getByTestId(id).click();
+  await click('quality-low');
+  await click('tab-sandbox');
+  await click('vehicle-atlas-v-401');
+  await click('start-orbit');
+  await click('enter-flight');
+  await click('pause-button');
+  await click('camera-map');
+  await click('map-toggle-ball');
+  const frame = () => page.evaluate(() => (window as unknown as {
+    __orbitalFrontier: { frame(): { earthHidden: boolean; principalOffsetY: number; cameraDistance: number } };
+  }).__orbitalFrontier.frame());
+  // 全览相机距离地心 5.4 倍轨道半径，视线沿径向和法向的分量分别为 0.6 和 0.8。
+  // 从卡纳维拉尔角正东出发时，半圈后的点投影在地心正上方，落在地球轮廓内。
+  await expect.poll(async () => (await frame()).cameraDistance).toBeGreaterThan(31_900_000);
+  await expect.poll(async () => (await frame()).principalOffsetY).toBeCloseTo(0.3, 3);
+  const { width, height } = page.viewportSize()!;
+  const y = height * (0.7 - 0.8 / (6 * Math.tan(Math.PI / 8))) / 2;
+  const node = page.getByTestId('map-view-node');
+  await page.mouse.dblclick(width / 2, y);
+  await expect(node).toBeDisabled();
+  await click('map-toggle-earth');
+  await expect.poll(async () => (await frame()).earthHidden).toBe(true);
+  await page.mouse.dblclick(width / 2, y);
+  await expect(node).toBeEnabled();
+  await page.screenshot({ path: info.outputPath('背面轨道选点.png') });
+  await click('camera-chase');
+  await expect.poll(async () => (await frame()).earthHidden).toBe(false);
 });

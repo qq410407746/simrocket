@@ -1,13 +1,13 @@
 import { type Page, expect, test } from '@playwright/test';
 
-const ARTICLES = ['physics-basics', 'rocket-equation', 'orbital-elements', 'cosmic-velocities', 'earth', 'moon', 'mars', 'gravity-assist', 'voyager-grand-tour', 'multi-revolution-lambert', 'deep-space-maneuvers'] as const;
+const ARTICLES = ['flight-time','lifting-entry','transfer-orbit','station-approach','physics-basics', 'rocket-equation', 'orbital-elements', 'cosmic-velocities', 'earth', 'moon', 'mars', 'gravity-assist', 'voyager-grand-tour', 'multi-revolution-lambert', 'deep-space-maneuvers'] as const;
 
 const expectNoChinese = async (page: Page) => {
   const content = (await page.locator('body').textContent()) ?? '';
   expect(content.replaceAll('简体中文', '')).not.toMatch(/\p{Script=Han}/u);
 };
 
-test('知识库：十一个条目（含轨道之星）、计算器、相关条目跳转与中英文', async ({ page }) => {
+test('知识库：十五个条目（含轨道之星）、计算器、相关条目跳转与中英文', async ({ page }) => {
   const problems: string[] = [];
   page.on('pageerror', (error) => problems.push(error.message));
   await page.goto('/');
@@ -23,10 +23,19 @@ test('知识库：十一个条目（含轨道之星）、计算器、相关条�
   await expect(page.getByTestId('rocket-eq-result')).toHaveText(`${Math.round(300 * 9.80665 * Math.log(2)).toLocaleString('en-US')} m/s`);
   await page.getByTestId('rocket-eq-mf').fill('150');
   await expect(page.getByTestId('rocket-eq-result')).toHaveText('—');
-  // 游戏里三种火箭的理想 Δv
+  // 游戏里四种构型的理想 Δv
   const table = page.getByTestId('wiki-vehicle-table');
-  await expect(table.locator('tbody tr')).toHaveCount(3);
+  await expect(table.locator('tbody tr')).toHaveCount(4);
   await expect(table).toContainText('联盟-2.1a');
+  await expect(table).toContainText('联盟号 MS-25');
+
+  await page.getByTestId('wiki-lifting-entry').click();
+  const up = page.getByTestId('trim-up');
+  await expect(up).toContainText('0.2');
+  await page.getByTestId('trim-bank').fill('180');
+  await expect(up).toContainText('-0.2');
+  await page.getByTestId('trim-offset').fill('0');
+  await expect(up).toContainText('0.000');
 
   // 宇宙速度
   await page.getByTestId('wiki-cosmic-velocities').click();

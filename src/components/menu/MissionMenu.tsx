@@ -1,3 +1,4 @@
+import { EpochPicker } from './EpochPicker';
 import { getLaunchSiteOrDefault } from '@/data/launchSites';
 import { MISSION_CATALOG, findMission } from '@/data/missions';
 import { getVehicleOrDefault } from '@/data/vehicles';
@@ -134,7 +135,7 @@ export function MissionBriefing() {
       <header>
         <p className="text-[10px] tracking-[0.2em] text-data-dim">
           {t('任务简报', 'Mission briefing')} · {t(CATEGORY_LABEL[mission.category], CATEGORY_EN[mission.category])} · {t(vehicle.nameZh, vehicle.name)} · {t(site.nameZh, site.name)}
-          {mission.start === 'orbit' ? t(` · 从 ${ORBIT_START_ALTITUDE / 1000} km 轨道出发`, ` · Start in a ${ORBIT_START_ALTITUDE / 1000} km orbit`) : ''}
+          {mission.id === 'iss-docking' ? t(' · 在轨 400 km', ' · In orbit at 400 km') : mission.start === 'orbit' ? t(` · 从 ${ORBIT_START_ALTITUDE / 1000} km 轨道出发`, ` · Start in a ${ORBIT_START_ALTITUDE / 1000} km orbit`) : ''}
         </p>
         <h2 className="mt-1 text-[20px] leading-tight font-bold tracking-wider text-ink" data-testid="briefing-title">
           {mission.title}
@@ -189,6 +190,7 @@ export function MissionBriefing() {
         <p className="mt-1 text-[10px] text-ink-faint">{t('飞行中点击屏幕上方的任务名可以再次查看这些步骤。', 'During flight, click the mission title at the top of the screen to review these steps.')}</p>
       </section>
 
+      <EpochPicker site={site} />
       <LaunchNote mission={definition} />
 
       <div className="mt-auto flex flex-col gap-1.5 pt-1">

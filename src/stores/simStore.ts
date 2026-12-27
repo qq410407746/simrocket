@@ -1,3 +1,4 @@
+import type { ManeuverPlan } from '@/game/physics/orbital/advanced';
 /**
  * 模拟状态（供 React UI 订阅）。以约 10 Hz 更新，避免 60 Hz 快照触发整棵 UI 树重渲染。
  * 渲染层不读这个 store，而是直接读 simRuntime 中的快照缓冲。
@@ -16,10 +17,12 @@ export const EVENT_LOG_LIMIT = 30;
 
 interface SimState {
   status: SimStatus;
+  preview: ManeuverPlan | null;
   errorMessage: string | null;
   /** 物理实际运行位置：Web Worker 或主线程降级。 */
   execution: SimulationExecution | null;
   telemetry: Telemetry | null;
+  trackIss: boolean;
   rendezvous: RendezvousTelemetry | null;
   paused: boolean;
   timeWarp: TimeWarp;
@@ -47,9 +50,11 @@ interface SimState {
 
 export const INITIAL_SIM_STATE: SimState = {
   status: 'idle',
+  preview: null,
   errorMessage: null,
   execution: null,
   telemetry: null,
+  trackIss: false,
   rendezvous: null,
   paused: false,
   timeWarp: 1,
