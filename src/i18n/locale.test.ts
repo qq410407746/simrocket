@@ -14,7 +14,7 @@ describe('bilingual text selection', () => {
   it('accepts only supported saved language values', () => {
     expect(isLanguage('zh')).toBe(true);
     expect(isLanguage('en')).toBe(true);
-    expect(isLanguage('fr')).toBe(false);
+    expect(isLanguage('fr')).toBe(true);
     expect(isLanguage(null)).toBe(false);
   });
 });

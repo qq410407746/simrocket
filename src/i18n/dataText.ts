@@ -1,3 +1,4 @@
+import { localizeEnglish } from './translations';
 /** English display text for existing content; the physics catalog remains unchanged. */
 import type { Language } from './locale';
 
@@ -79,4 +80,4 @@ const composed = (text: string): string | null => {
 
 const translate = (text: string): string => ENGLISH[text] ?? composed(text) ?? text;
 
-export const dataText = (text: string, language: Language): string => language === 'en' ? translate(text) : text;
+export const dataText = (text: string, language: Language): string => language === 'zh' ? text : language === 'en' ? translate(text) : localizeEnglish(translate(text), language);

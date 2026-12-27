@@ -1,3 +1,4 @@
+import { HTML_LANGUAGE, LANGUAGES, LANGUAGE_NAMES } from '@/i18n/locale';
 import { StationStart } from './StationStart';
 import { EpochPicker } from './EpochPicker';
 import { Component, type ReactNode, lazy, Suspense, useMemo } from 'react';
@@ -67,7 +68,7 @@ function VehicleCard({ vehicle, selected, onSelect }: { vehicle: VehicleDefiniti
     >
       <div className="flex items-baseline justify-between gap-2">
         <span className="text-[14px] font-semibold text-ink">
-          {language === 'en' ? vehicle.name : vehicle.nameZh}
+          {language !== 'zh' ? vehicle.name : vehicle.nameZh}
           {language === 'zh' && <span className="ml-2 text-[11px] font-normal tracking-wider text-data-dim">{vehicle.name}</span>}
         </span>
         <span className="text-[10px] text-ink-faint">{dataText(vehicle.role, language)}</span>
@@ -126,7 +127,7 @@ function SandboxSetup() {
 
       <section>
         <h2 className="mb-2 text-[11px] font-semibold tracking-[0.18em] text-ink-faint">{t('选择发射场', 'Select launch site')}</h2>
-        <div className={`grid gap-1 ${language === 'en' ? 'grid-cols-2' : 'grid-cols-3'}`}>
+        <div className={`grid gap-1 ${language !== 'zh' ? 'grid-cols-2' : 'grid-cols-3'}`}>
           {LAUNCH_SITES.map((s) => {
             const selected = s.id === siteId;
             return (
@@ -140,7 +141,7 @@ function SandboxSetup() {
                   selected ? 'border-data bg-data/10' : 'border-line bg-panel/40 hover:border-data-dim hover:bg-raised/70'
                 }`}
               >
-                <span className="text-[12px] whitespace-nowrap text-ink">{language === 'en' ? s.name : s.nameZh}</span>
+                <span className="text-[12px] whitespace-nowrap text-ink">{language !== 'zh' ? s.name : s.nameZh}</span>
                 <span className="readout text-[9.5px] whitespace-nowrap text-ink-faint">
                   {Math.abs(s.latitudeDeg).toFixed(1)}°{s.latitudeDeg >= 0 ? 'N' : 'S'}
                 </span>
@@ -231,19 +232,19 @@ export function MainMenu() {
         <header>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-[10px] tracking-[0.12em] text-data-dim">{t('航天飞行模拟', 'SPACEFLIGHT SIMULATION')}</p>
-            <div className="flex items-center gap-1" role="group" aria-label={t('语言', 'Language')}>
+            <div className="flex flex-wrap items-center gap-1" role="group" aria-label={t('语言', 'Language')}>
               <span className="mr-1 text-[10px] text-ink-faint">{t('语言', 'Language')}</span>
-              {(['zh', 'en'] as const).map((value) => (
+              {LANGUAGES.map((value) => (
                 <button
                   key={value}
                   type="button"
-                  lang={value === 'zh' ? 'zh-CN' : 'en'}
+                  lang={HTML_LANGUAGE[value]}
                   onClick={() => setLanguage(value)}
                   aria-pressed={language === value}
                   data-testid={`language-${value}`}
                   className={`rounded border px-2 py-1 text-[11px] transition-colors ${language === value ? 'border-data bg-data/10 text-data' : 'border-line text-ink-dim hover:border-data-dim'}`}
                 >
-                  {value === 'zh' ? '简体中文' : 'English'}
+                  {LANGUAGE_NAMES[value]}
                 </button>
               ))}
             </div>

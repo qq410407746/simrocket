@@ -139,7 +139,7 @@ GitHub Pages or any static hosting service without a backend.
 
 ## Controls
 
-**Language**: the top of the main menu switches between "简体中文 / English". Menus, mission briefings, flight instruments, hints, results and the flight log use the chosen language. The choice is saved in the current browser and survives a refresh; the default is Simplified Chinese. It does not change the flight, mission progress or physics parameters. All screens, including the launch-window calculator, knowledge base, manoeuvre planner, and telemetry review, are available in both languages.
+**Language**: the top of the main menu switches between "简体中文 / English / Español / Français / 日本語". Menus, mission briefings, flight instruments, hints, results and the flight log use the chosen language. The three additional languages use machine-assisted translations, and longer text still needs native-speaker review. The choice is saved in the current browser and survives a refresh; the default is Simplified Chinese. It does not change the flight, mission progress or physics parameters. All screens, including the launch-window calculator, knowledge base, manoeuvre planner, and telemetry review, are available in all five languages.
 
 **The main menu** has five tabs:
 

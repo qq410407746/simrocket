@@ -412,3 +412,9 @@ PanelLayout stores positions per view. NodeEditor previews manoeuvres in simStor
 - `simRuntime.logFlight` saves a copy of the curves at the existing log-writing point; `ArchiveViewer` reads the archive only, reviews on an independent time axis, and writes no state back to the Worker.
 
 Every new flight releases the old SimulationClient and creates an independent client, and queued messages from the old Worker are discarded by a disposed guard; this prevents old snapshots, errors or end events from entering the new flightId. Switching the model and relaunching re-initialise the Worker; normal physics steps in flight are not affected by this change.
+
+### Interface languages
+
+`src/i18n/locale.ts` defines the five languages, HTML language tags and stable translation functions. The preference is saved with the existing game settings and defaults to Simplified Chinese for older saves. Mission, physics and save identifiers remain unchanged. The UI uses `translations.ts` to look up translations, with reviewed terms and controls in `glossary.ts` and other translations in `translations.generated.ts`. Runtime values are preserved in interpolated messages. Unrecognized English messages remain in English.
+
+Spanish, French and Japanese text was generated with local machine translation assistance and some terminology was reviewed. Longer mission and knowledge-base text still needs native-speaker review.

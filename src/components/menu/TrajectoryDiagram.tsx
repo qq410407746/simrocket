@@ -1,3 +1,4 @@
+import { localizeEnglish } from '@/i18n/translations';
 import { useMemo } from 'react';
 import { type EphemerisTable, planetState } from '@/game/interplanetary/ephemeris';
 import type { MgaLeg } from '@/game/interplanetary/mga';
@@ -52,7 +53,7 @@ export function TrajectoryDiagram({ sequence, dates, legs, table }: { sequence: 
           <g key={e.index}>
             <circle cx={e.xy[0]} cy={e.xy[1]} r={4} fill="var(--color-ink)" stroke="var(--color-void)" strokeWidth={2} />
             <text x={e.xy[0] + 6} y={e.xy[1] - 6} fontSize={10} fill="var(--color-ink-dim)">
-              {e.index + 1}. {language === 'en' ? findPlanet(e.body).name : findPlanet(e.body).nameZh}
+              {e.index + 1}. {language === 'zh' ? findPlanet(e.body).nameZh : language === 'en' ? findPlanet(e.body).name : localizeEnglish(findPlanet(e.body).name, language)}
             </text>
           </g>
         ))}

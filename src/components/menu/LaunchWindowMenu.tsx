@@ -1,3 +1,4 @@
+import { localizeEnglish } from '@/i18n/translations';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { type MgaSolution, evaluateRoute } from '@/game/interplanetary/mga';
 import { DESTINATIONS, type PlanetId, PLANETS, findPlanet } from '@/game/interplanetary/planets';
@@ -38,7 +39,7 @@ const MAX_FLYBYS = 3;
 
 const usePlanetName = () => {
   const { language } = useI18n();
-  return (id: PlanetId) => (language === 'en' ? findPlanet(id).name : findPlanet(id).nameZh);
+  return (id: PlanetId) => (language === 'zh' ? findPlanet(id).nameZh : language === 'en' ? findPlanet(id).name : localizeEnglish(findPlanet(id).name, language));
 };
 
 /** 路线：直飞、预设的借力路线，或自己依次添加飞越的行星。 */
@@ -236,7 +237,7 @@ export function LaunchWindowSetup() {
             const planet = findPlanet(id);
             return (
               <button key={id} type="button" onClick={() => { setDraft(null); s.setTarget(id); }} aria-pressed={s.target === id} data-testid={`lw-target-${id}`} className={button(s.target === id)}>
-                {language === 'en' ? planet.name : planet.nameZh}
+                {language === 'zh' ? planet.nameZh : language === 'en' ? planet.name : localizeEnglish(planet.name, language)}
               </button>
             );
           })}
@@ -560,7 +561,7 @@ export function LaunchWindowDetail() {
     <article className="panel-frame scroll-thin pointer-events-auto flex w-full max-w-[640px] flex-col gap-2.5 overflow-y-auto rounded-xl px-5 py-3.5 backdrop-blur-md" data-testid="launch-window-detail">
       <header>
         <p className="text-[10px] tracking-[0.2em] text-data-dim">
-          {t('发射窗口计算器', 'Launch window calculator')} · {routeOf(s).map((id) => (language === 'en' ? findPlanet(id).name : findPlanet(id).nameZh)).join(' → ')}
+          {t('发射窗口计算器', 'Launch window calculator')} · {routeOf(s).map((id) => (language === 'zh' ? findPlanet(id).nameZh : language === 'en' ? findPlanet(id).name : localizeEnglish(findPlanet(id).name, language))).join(' → ')}
         </p>
         <h2 className="mt-1 text-[20px] leading-tight font-bold tracking-wider text-ink" data-testid="lw-title">
           {window
@@ -582,7 +583,7 @@ export function LaunchWindowDetail() {
         <p className="text-[12px] text-ink-dim">
           {s.busy || (routed ? !s.routeResult : !s.result)
             ? routed
-              ? t(`正在搜索经${s.flybys.map((id) => (language === 'en' ? findPlanet(id).name : findPlanet(id).nameZh)).join('、')}的路线…`, 'Searching gravity-assist routes…')
+              ? t(`正在搜索经${s.flybys.map((id) => (language === 'zh' ? findPlanet(id).nameZh : language === 'en' ? findPlanet(id).name : localizeEnglish(findPlanet(id).name, language))).join('、')}的路线…`, 'Searching gravity-assist routes…')
               : t('计算中…', 'Computing…')
             : t('请在左侧选择一个窗口。', 'Choose a window on the left.')}
         </p>

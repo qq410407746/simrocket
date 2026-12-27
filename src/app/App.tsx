@@ -1,3 +1,4 @@
+import { HTML_LANGUAGE } from '@/i18n/locale';
 import { Component, type ReactNode, useEffect, useMemo } from 'react';
 import { FlightHud } from '@/components/hud/FlightHud';
 import { MainMenu } from '@/components/menu/MainMenu';
@@ -55,7 +56,7 @@ export function App() {
   const webgl = useMemo(detectWebGL2, []);
 
   useEffect(() => {
-    document.documentElement.lang = language === 'zh' ? 'zh-CN' : 'en';
+    document.documentElement.lang = HTML_LANGUAGE[language];
     document.title = t('Orbital Frontier · 轨道边疆', 'Orbital Frontier');
     document.querySelector('meta[name="description"]')?.setAttribute(
       'content',

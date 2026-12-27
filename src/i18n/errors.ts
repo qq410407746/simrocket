@@ -1,3 +1,4 @@
+import { localizeEnglish } from './translations';
 import { createTranslator, type Language } from './locale';
 
 /** Known worker/host diagnostics are translated at the UI boundary, not in physics. */
@@ -19,5 +20,8 @@ export const simulationErrorText = (message: string | null, language: Language):
   if (message === null) return createTranslator(language)('未知错误', 'Unknown error');
   if (language === 'zh') return message;
   // Preserve unrecognized runtime/driver details so diagnostics remain useful.
-  return ENGLISH_DIAGNOSTICS.reduce((text, [original, english]) => text.replaceAll(original, english), message);
+  const english = ENGLISH_DIAGNOSTICS.reduce((text, [original, translated]) => text.replaceAll(original, translated), message);
+  if (language === 'en') return english;
+  return ENGLISH_DIAGNOSTICS.reduce((text, [, translated]) =>
+    text.replaceAll(translated, localizeEnglish(translated, language)), english);
 };

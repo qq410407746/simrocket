@@ -1,3 +1,4 @@
+import { localizeEnglish } from './translations';
 /**
  * English text for status notices and storage errors produced outside React
  * (flight archive). Stores keep the canonical
@@ -32,10 +33,13 @@ const PATTERNS: readonly (readonly [RegExp, (...groups: string[]) => string])[] 
 export function uiMessageText(message: string, language: Language): string {
   if (language === 'zh' || message === '') return message;
   const exact = EXACT[message];
-  if (exact !== undefined) return exact;
+  if (exact !== undefined) return language === 'en' ? exact : localizeEnglish(exact, language);
   for (const [pattern, render] of PATTERNS) {
     const match = pattern.exec(message);
-    if (match) return render(...match.slice(1));
+    if (match) {
+      const english = render(...match.slice(1));
+      return language === 'en' ? english : localizeEnglish(english, language);
+    }
   }
   return message;
 }

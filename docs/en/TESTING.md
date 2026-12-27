@@ -465,3 +465,7 @@ and passed 3 times when re-run alone. The cause is that the start and end readin
 The 7 knowledge-base, launch-window and language tests passed.
 
 Not tested: rendering frame rate on a real GPU and React rendering (telemetry is pushed to React only 10 times per second, and the flight picture reads snapshots directly; nothing needing change was found).
+
+## Five-language interface regression
+
+`src/i18n/translations.test.ts` and `src/stores/gameStore.test.ts` cover additional languages, runtime values, mission identifiers and saved preferences. The Spanish, French and Japanese case in `tests/e2e/language.spec.ts` checks menu switching, HTML language tags, reload persistence and mission briefings. Flight plans and key terms have separate reviewed text. Some machine-translated entries fall back to English when numeric values cannot be preserved reliably. Longer knowledge-base text still needs native-speaker review.

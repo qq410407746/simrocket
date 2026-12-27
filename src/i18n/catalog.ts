@@ -1,3 +1,4 @@
+import { localizeEnglish } from './translations';
 import type { MissionDefinition, ScoreItemDefinition } from '@/game/missions/types';
 import type { Language } from './locale';
 
@@ -252,16 +253,20 @@ export const localizeMission = (mission: MissionDefinition, language: Language):
   if (language === 'zh') return mission;
   const text = ENGLISH_MISSIONS[mission.id];
   if (!text) return mission;
+  const translate = (value: string): string => language === 'en' ? value : localizeEnglish(value, language);
   return {
     ...mission,
-    title: text.title,
-    summary: text.summary,
-    briefing: text.briefing,
-    flightPlan: text.flightPlan,
+    title: translate(text.title),
+    summary: translate(text.summary),
+    briefing: text.briefing.map(translate),
+    flightPlan: text.flightPlan.map(translate),
     objectives: mission.objectives.map((objective) => ({
       ...objective,
-      title: text.objectives[objective.id] ?? objective.title,
+      title: text.objectives[objective.id] ? translate(text.objectives[objective.id]!) : objective.title,
     })),
-    scoring: mission.scoring.map((item) => ({ ...item, ...text.scoring[item.id] })),
+    scoring: mission.scoring.map((item) => {
+      const presentation = text.scoring[item.id];
+      return presentation ? { ...item, label: translate(presentation.label), note: translate(presentation.note) } : item;
+    }),
   };
 };

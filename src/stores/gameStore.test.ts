@@ -38,7 +38,15 @@ describe('language preference', () => {
     expect(reloaded.useGameStore.getState().screen).toBe('menu');
   });
 
-  it.each([{}, { language: 'fr' }, { language: null }])('preserves v1 saves with absent or unsupported language: %j', async (saved) => {
+  it.each(['es', 'fr', 'ja'] as const)('restores the %s language preference', async (language) => {
+    const { useGameStore } = await import('./gameStore');
+    useGameStore.getState().setLanguage(language);
+    vi.resetModules();
+    const reloaded = await import('./gameStore');
+    expect(reloaded.useGameStore.getState().language).toBe(language);
+  });
+
+  it.each([{}, { language: 'xx' }, { language: null }])('preserves v1 saves with absent or unsupported language: %j', async (saved) => {
     stored.set('orbital-frontier/game', JSON.stringify({ version: 1, state: { ...saved, vehicleId: 'mercury-redstone', quality: 'low' } }));
     const { useGameStore } = await import('./gameStore');
     expect(useGameStore.getState()).toMatchObject({ language: 'zh', vehicleId: 'mercury-redstone', quality: 'low' });

@@ -20,7 +20,7 @@ import { MapOverlay } from './MapOverlay';
 import * as thermalPresentation from './ThermalPanel';
 import { NavBall } from './NavBall';
 
-const locale = vi.hoisted(() => ({ language: 'zh' as 'zh' | 'en' }));
+const locale = vi.hoisted(() => ({ language: 'zh' as Language }));
 // WebGL is outside these presentation tests; do not construct its renderer in Node.
 vi.mock('@react-three/fiber', () => ({ Canvas: () => null, useFrame: vi.fn(), useThree: vi.fn() }));
 vi.mock('@/i18n', () => ({

@@ -111,3 +111,19 @@ test('orbital map remains functional in English and Chinese can be restored', as
   await expect(page.getByTestId('telemetry-panel')).toContainText('飞行遥测');
   await expect(page.locator('html')).toHaveAttribute('lang', 'zh-CN');
 });
+
+test('Spanish, French and Japanese selections persist and localize missions', async ({ page }) => {
+  await page.goto('/');
+  for (const [language, missionTab] of [
+    ['es', 'Misiones'], ['fr', 'Missions'], ['ja', 'ミッション'],
+  ] as const) {
+    await page.getByTestId(`language-${language}`).click();
+    await expect(page.locator('html')).toHaveAttribute('lang', language);
+    await expect(page.getByTestId(`language-${language}`)).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByTestId('tab-missions')).toHaveText(missionTab);
+    await page.reload();
+    await expect(page.locator('html')).toHaveAttribute('lang', language);
+    await page.getByTestId('mission-karman-line').click();
+    await expect(page.getByTestId('briefing-plan')).not.toBeEmpty();
+  }
+});
